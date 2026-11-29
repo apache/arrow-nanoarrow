@@ -65,6 +65,46 @@ test_that("nanoarrow_altrep_chr() works for large string", {
   expect_identical(x_altrep, letters)
 })
 
+test_that("nanoarrow_altrep_chr() keeps accessed strings alive across garbage collection", {
+  for (schema in list(na_string(), na_large_string())) {
+    prefix <- tempfile("nanoarrow-altrep-cache-")
+    x <- nanoarrow_altrep_chr(
+      as_nanoarrow_array(paste0(prefix, seq_len(3)), schema = schema)
+    )
+
+    invisible(x[[2]])
+    invisible(gc())
+
+    # A retained CHARSXP survives a collection into an older generation.
+    # Recreating it on access instead produces a generation-zero node.
+    inspection <- capture.output(.Internal(inspect(x[[2]])))
+    expect_match(paste(inspection, collapse = "\n"), "CHARSXP g[1-9]")
+    expect_false(is_nanoarrow_altrep_materialized(x))
+  }
+})
+
+test_that("cached strings survive partial access and materialization", {
+  for (schema in list(na_string(), na_large_string())) {
+    values <- c(NA_character_, "", "caf\u00e9", "not read yet", "\u6771\u4eac")
+    x <- nanoarrow_altrep_chr(as_nanoarrow_array(values, schema = schema))
+    expect_identical(x[[3]], values[[3]])
+    expect_identical(x[[1]], NA_character_)
+    expect_identical(x[[2]], "")
+    invisible(gc())
+    expect_false(is_nanoarrow_altrep_materialized(x))
+
+    expect_identical(nanoarrow_altrep_force_materialize(x), 1L)
+    expect_identical(x, values)
+    expect_true(is_nanoarrow_altrep_materialized(x))
+    expect_identical(nanoarrow_altrep_force_materialize(x), 0L)
+
+    copy <- x
+    copy[[3]] <- "changed"
+    expect_identical(x, values)
+    expect_identical(copy[[3]], "changed")
+  }
+})
+
 test_that("is_nanoarrow_altrep() returns true for nanoarrow altrep objects", {
   expect_false(is_nanoarrow_altrep("not altrep"))
   expect_false(is_nanoarrow_altrep(1:10))
