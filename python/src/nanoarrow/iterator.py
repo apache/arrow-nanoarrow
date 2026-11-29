@@ -284,6 +284,22 @@ class PyIterator(ArrayViewBaseIterator):
             for start, end in zip(starts, ends):
                 yield list(islice(child_iter, end - start))
 
+    def _list_view_iter(self, offset, length):
+        view = self._array_view
+        offset += view.offset
+        rows = slice(offset, offset + length)
+        starts = memoryview(view.buffer(1))[rows]
+        sizes = memoryview(view.buffer(2))[rows]
+        child = self._children[0]
+
+        if self._contains_nulls():
+            validity = view.buffer(0).elements(offset, length)
+        else:
+            validity = repeat(True)
+
+        for is_valid, start, size in zip(validity, starts, sizes):
+            yield list(child._iter_chunk(start, size)) if is_valid else None
+
     def _map_iter(self, offset: int, length: int):
         if length == 0:
             return
@@ -650,6 +666,8 @@ _ITEMS_ITER_LOOKUP = {
     _types.STRUCT: "_struct_iter",
     _types.LIST: "_list_iter",
     _types.LARGE_LIST: "_list_iter",
+    _types.LIST_VIEW: "_list_view_iter",
+    _types.LARGE_LIST_VIEW: "_list_view_iter",
     _types.MAP: "_map_iter",
     _types.FIXED_SIZE_LIST: "_fixed_size_list_iter",
     _types.SPARSE_UNION: "_sparse_union_iter",
