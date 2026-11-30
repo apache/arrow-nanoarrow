@@ -17,7 +17,7 @@
 
 import warnings
 from functools import cached_property
-from itertools import groupby, islice, repeat
+from itertools import chain, groupby, islice, repeat
 from typing import Iterable, Tuple
 
 from nanoarrow._array import CArrayView
@@ -33,7 +33,8 @@ def iter_py(obj, schema=None) -> Iterable:
     """Iterate over items in zero or more arrays
 
     Returns an iterator over an array stream where each item is a
-    Python representation of the next element.
+    Python representation of the next element. Run-end-encoded arrays are
+    expanded to their logical values.
 
     Paramters
     ---------
@@ -283,6 +284,30 @@ class PyIterator(ArrayViewBaseIterator):
         else:
             for start, end in zip(starts, ends):
                 yield list(islice(child_iter, end - start))
+
+    def _run_end_encoded_iter(self, offset, length):
+        if length == 0:
+            return
+
+        offset += self._array_view.offset
+        stop = offset + length
+        run_ends = iter(self._children[0])
+        values = self._children[1]
+        for run_index, run_end in enumerate(run_ends):
+            if run_end <= offset:
+                continue
+
+            # Start at the first overlapping run without converting skipped values.
+            value_iter = values._iter_chunk(
+                run_index, len(values._array_view) - run_index
+            )
+            for run_end, value in zip(chain((run_end,), run_ends), value_iter):
+                end = min(run_end, stop)
+                yield from repeat(value, end - offset)
+                if end == stop:
+                    return
+                offset = end
+            return
 
     def _map_iter(self, offset: int, length: int):
         if length == 0:
@@ -651,6 +676,7 @@ _ITEMS_ITER_LOOKUP = {
     _types.LIST: "_list_iter",
     _types.LARGE_LIST: "_list_iter",
     _types.MAP: "_map_iter",
+    _types.RUN_END_ENCODED: "_run_end_encoded_iter",
     _types.FIXED_SIZE_LIST: "_fixed_size_list_iter",
     _types.SPARSE_UNION: "_sparse_union_iter",
     _types.DENSE_UNION: "_dense_union_iter",
