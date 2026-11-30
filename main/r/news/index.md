@@ -1,5 +1,11 @@
 # Changelog
 
+## nanoarrow (development version)
+
+- Cache strings accessed through ALTREP vectors so repeated reads reuse
+  their R strings, including across garbage collections
+  ([\#952](https://github.com/apache/arrow-nanoarrow/issues/952)).
+
 ## nanoarrow 0.9.0
 
 CRAN release: 2026-08-04
