@@ -19,6 +19,7 @@
 #include <inttypes.h>
 #include <stdarg.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -2373,13 +2374,15 @@ static int ArrowArrayViewValidateBinaryViews(const struct ArrowArrayView* array_
       continue;
     }
 
-    union ArrowBinaryView view;
-    memcpy(&view,
-           array_view->buffer_views[1].data.as_uint8 +
-               (array_view->offset + i) * (int64_t)sizeof(union ArrowBinaryView),
-           sizeof(view));
+    const uint8_t* view_data =
+        array_view->buffer_views[1].data.as_uint8 +
+        (array_view->offset + i) * (int64_t)sizeof(union ArrowBinaryView);
+    // Read only the size first so that inline binary values do not load the
+    // rest of the view.
+    int32_t size;
+    memcpy(&size, view_data, sizeof(size));
 
-    const int64_t size_bytes = view.inlined.size;
+    const int64_t size_bytes = size;
     if (size_bytes < 0) {
       ArrowErrorSet(error, "[%" PRId64 "] Expected view size >= 0 but found %" PRId64, i,
                     size_bytes);
@@ -2389,12 +2392,16 @@ static int ArrowArrayViewValidateBinaryViews(const struct ArrowArrayView* array_
     if (size_bytes <= NANOARROW_BINARY_VIEW_INLINE_SIZE) {
       if (is_string) {
         NANOARROW_RETURN_NOT_OK(ArrowArrayViewValidateUtf8Element(
-            array_view, i, view.inlined.data, size_bytes, error));
+            array_view, i, view_data + offsetof(struct ArrowBinaryViewInlined, data),
+            size_bytes, error));
       }
       continue;
     }
 
-    const int64_t buffer_index = view.ref.buffer_index;
+    int32_t buffer_index32;
+    memcpy(&buffer_index32, view_data + offsetof(struct ArrowBinaryViewRef, buffer_index),
+           sizeof(buffer_index32));
+    const int64_t buffer_index = buffer_index32;
     if (buffer_index < 0 || buffer_index >= n_variadic_buffers) {
       ArrowErrorSet(error,
                     "[%" PRId64 "] Expected view buffer index >= 0 and < %" PRId64
@@ -2413,7 +2420,10 @@ static int ArrowArrayViewValidateBinaryViews(const struct ArrowArrayView* array_
     memcpy(&buffer_size, array_view->variadic_buffer_sizes + buffer_index,
            sizeof(buffer_size));
 
-    const int64_t offset = view.ref.offset;
+    int32_t offset32;
+    memcpy(&offset32, view_data + offsetof(struct ArrowBinaryViewRef, offset),
+           sizeof(offset32));
+    const int64_t offset = offset32;
     if (offset < 0 || offset + size_bytes > buffer_size) {
       ArrowErrorSet(error,
                     "[%" PRId64 "] Expected view range %" PRId64 "-%" PRId64
