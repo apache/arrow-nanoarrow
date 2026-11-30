@@ -24,6 +24,8 @@ DATE32: CArrowType
 DATE64: CArrowType
 DECIMAL128: CArrowType
 DECIMAL256: CArrowType
+DECIMAL32: CArrowType
+DECIMAL64: CArrowType
 DENSE_UNION: CArrowType
 DICTIONARY: CArrowType
 DOUBLE: CArrowType
@@ -112,6 +114,8 @@ class CArrowType(IntEnum):
     RUN_END_ENCODED = 39
     BINARY_VIEW = 40
     STRING_VIEW = 41
+    DECIMAL32 = 42
+    DECIMAL64 = 43
 
 def has_time_unit(type_id):
     """Check if type_id represents a type with a time_unit parameter"""

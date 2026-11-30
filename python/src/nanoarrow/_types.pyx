@@ -91,6 +91,8 @@ cpdef bint is_fixed_size(int type_id):
 cpdef bint is_decimal(int type_id):
     """Check if type_id is a decimal type"""
     return type_id in (
+        _types.DECIMAL32,
+        _types.DECIMAL64,
         _types.DECIMAL128,
         _types.DECIMAL256,
     )
@@ -243,6 +245,12 @@ cdef int to_format(int type_id, int element_size_bits, size_t out_size, char* ou
     elif type_id == _types.INTERVAL_MONTH_DAY_NANO:
         format_const = "iiq"
         element_size_bits_calc = 128
+    elif type_id == _types.DECIMAL32:
+        format_const = "i"
+        element_size_bits_calc = 32
+    elif type_id == _types.DECIMAL64:
+        format_const = "q"
+        element_size_bits_calc = 64
     elif type_id == _types.DECIMAL128:
         format_const = "16s"
         element_size_bits_calc = 128

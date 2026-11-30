@@ -354,6 +354,20 @@ def test_c_buffer_from_decimal256_iterable():
     assert list(buffer) == [bytes64[0:32], bytes64[32:64]]
 
 
+def test_c_buffer_from_decimal32_decimal64_iterable():
+    buffer = na.c_buffer([1, -2, 3], na.decimal32(5, 2))
+    assert buffer.element_size_bits == 32
+    assert buffer.itemsize == 4
+    assert buffer.format == "i"
+    assert list(buffer) == [1, -2, 3]
+
+    buffer = na.c_buffer([1, -2, 3], na.decimal64(15, 2))
+    assert buffer.element_size_bits == 64
+    assert buffer.itemsize == 8
+    assert buffer.format == "q"
+    assert list(buffer) == [1, -2, 3]
+
+
 def test_c_buffer_bitmap_from_iterable():
     # Check something less than one byte
     buffer = na.c_buffer([True, False, False, True], na.bool_())
