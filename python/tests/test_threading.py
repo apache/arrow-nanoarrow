@@ -119,3 +119,24 @@ def test_shared_array_read_concurrently() -> None:
 
     # Nothing was written back to the shared arrays
     assert [c_array.null_count for c_array in c_arrays] == [-1] * n_chunks
+
+
+def test_shared_stream_consumed_concurrently() -> None:
+    """Test concurrent consumption of a shared stream.
+
+    One CArrayStream shared by many threads, each of which pulls arrays from it
+    until it is exhausted. Pulling an array advances the stream, so every
+    array must be received by exactly one thread.
+    """
+    n_arrays = 2_000
+
+    c_arrays = [na.c_array([i], na.int64()) for i in range(n_arrays)]
+    stream = CArrayStream.from_c_arrays(c_arrays, na.c_schema(na.int64()))
+
+    def consume(barrier: threading.Barrier) -> list[int]:
+        barrier.wait()
+        return [na.Array(c_array).to_pylist()[0] for c_array in stream]
+
+    received = [value for values in run_concurrently(consume) for value in values]
+
+    assert sorted(received) == list(range(n_arrays))
