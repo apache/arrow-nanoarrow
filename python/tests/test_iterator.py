@@ -92,6 +92,48 @@ def test_iterator_nullable_string(arrow_type):
     assert list(iter_py(sliced)) == ["cde", None]
 
 
+def test_iterator_view_with_variadic_buffers():
+    # Values longer than 12 bytes are not inlined, so these arrays have
+    # one or more variadic buffers (i.e., more than three buffers)
+    long_value = "a string longer than 12 bytes"
+
+    array = na.c_array(["ab", None, long_value], na.string_view())
+    assert array.n_buffers == 4
+    assert list(iter_py(array)) == ["ab", None, long_value]
+    assert list(iter_py(array[1:])) == [None, long_value]
+
+    array = na.c_array([b"ab", None, long_value.encode()], na.binary_view())
+    assert array.n_buffers == 4
+    assert list(iter_py(array)) == [b"ab", None, long_value.encode()]
+    assert list(iter_py(array[1:])) == [None, long_value.encode()]
+
+
+@pytest.mark.parametrize(
+    "arrow_type, values",
+    [
+        (na.string(), ["a", "b", "c", "d"]),
+        (na.string_view(), ["a", "b", "c", "d"]),
+        (na.binary(), [b"a", b"b", b"c", b"d"]),
+        (na.binary_view(), [b"a", b"b", b"c", b"d"]),
+    ],
+)
+def test_iterator_string_child_with_offset(arrow_type, values):
+    child = na.c_array(values, arrow_type)
+
+    # A list whose values start after the first child element
+    offsets = na.c_buffer([1, 3, 4], na.int32())
+    array = na.c_array_from_buffers(
+        na.list_(arrow_type), 2, [None, offsets], children=[child]
+    )
+    assert list(iter_py(array)) == [values[1:3], values[3:]]
+
+    # A struct with an offset iterates its children from that offset
+    array = na.c_array_from_buffers(
+        na.struct({"col": arrow_type}), 2, [None], children=[child], offset=2
+    )
+    assert list(iter_py(array)) == [{"col": values[2]}, {"col": values[3]}]
+
+
 @pytest.mark.parametrize(
     "arrow_type", [na.binary(), na.large_binary(), na.binary_view()]
 )
@@ -114,6 +156,36 @@ def test_iterator_nullable_binary(arrow_type):
 
     sliced = array[1:]
     assert list(iter_py(sliced)) == [b"cde", None]
+
+
+@pytest.mark.parametrize(
+    "type_name,type_args,items",
+    [
+        ("binary", (2,), [b"aa", b"bb", b"cc", b"dd"]),
+        ("float16", (), [1.0, 2.0, 3.0, 4.0]),
+        ("decimal32", (5, 2), [decimal.Decimal(i) for i in range(1, 5)]),
+        ("decimal64", (10, 2), [decimal.Decimal(i) for i in range(1, 5)]),
+        ("decimal128", (10, 2), [decimal.Decimal(i) for i in range(1, 5)]),
+        ("decimal256", (10, 2), [decimal.Decimal(i) for i in range(1, 5)]),
+        ("month_day_nano_interval", (), [(i, i + 1, i + 2) for i in range(4)]),
+    ],
+)
+@pytest.mark.parametrize("nullable", [False, True])
+def test_iterator_struct_buffer_slice(type_name, type_args, items, nullable):
+    pa = pytest.importorskip("pyarrow")
+    items = items.copy()
+    if nullable:
+        items[2] = None
+    array = pa.array(items, getattr(pa, type_name)(*type_args))
+    batch = pa.record_batch([array], names=["value"])
+
+    for offset, length in [(0, 1), (1, 1), (1, 3), (4, 0)]:
+        sliced = array.slice(offset, length)
+        assert list(iter_py(sliced)) == sliced.to_pylist()
+        assert na.Array(sliced).to_pylist() == sliced.to_pylist()
+
+        sliced_batch = batch.slice(offset, length)
+        assert na.Array(sliced_batch).to_pylist() == sliced_batch.to_pylist()
 
 
 def test_iter_tuples():
@@ -252,6 +324,41 @@ def test_iterator_list():
     ]
 
 
+@pytest.mark.parametrize("list_type", ["list_", "large_list"])
+def test_iterator_empty_list(list_type):
+    pa = pytest.importorskip("pyarrow")
+    arrow_type = getattr(pa, list_type)(pa.int64())
+
+    array = pa.array([], arrow_type)
+    assert list(iter_py(array)) == []
+
+    array = pa.array([[7], [], None], arrow_type)
+    assert list(iter_py(array.slice(1, 0))) == []
+    assert list(iter_py(array.slice(3, 0))) == []
+
+
+@pytest.mark.parametrize("list_type", ["list_", "large_list"])
+def test_iterator_list_stream_empty_batches(list_type):
+    pa = pytest.importorskip("pyarrow")
+    arrow_type = getattr(pa, list_type)(pa.int64())
+    empty = pa.record_batch([pa.array([], arrow_type)], names=["values"])
+    populated = pa.record_batch(
+        [pa.array([[7], [], None], arrow_type)], names=["values"]
+    )
+    reader = pa.RecordBatchReader.from_batches(
+        empty.schema, [empty, populated, empty, populated, empty]
+    )
+
+    assert list(iter_py(reader)) == [
+        {"values": [7]},
+        {"values": []},
+        {"values": None},
+        {"values": [7]},
+        {"values": []},
+        {"values": None},
+    ]
+
+
 def test_iterator_nullable_list():
     pa = pytest.importorskip("pyarrow")
     items = [[1, 2, 3], [4, 5, 6], [7, 8, None], [0], None]
@@ -374,8 +481,17 @@ def test_iterator_decimal():
     with decimal.localcontext(decimal.Context(prec=1)):
         assert list(iter_py(array)) == items
 
+    array = pa.array(items, pa.decimal64(11, 4))
+    assert list(iter_py(array)) == items
 
-@pytest.mark.parametrize("bitwidth,precision", [(128, 38), (256, 76)])
+    small_items = [decimal.Decimal("12.345"), None, decimal.Decimal("-12.345")]
+    array = pa.array(small_items, pa.decimal32(5, 3))
+    assert list(iter_py(array)) == small_items
+
+
+@pytest.mark.parametrize(
+    "bitwidth,precision", [(32, 9), (64, 18), (128, 38), (256, 76)]
+)
 @pytest.mark.parametrize("scale", [-2, 0, 2, None])
 def test_iterator_decimal_precision(bitwidth, precision, scale):
     pa = pytest.importorskip("pyarrow")
@@ -616,8 +732,16 @@ def test_iterator_sparse_union():
 @pytest.mark.parametrize("mode", ["sparse", "dense"])
 @pytest.mark.parametrize("type_codes", [[0, 1], [3, 7]])
 @pytest.mark.parametrize("child_offset", [0, 2])
-def test_iterator_union_slices(mode, type_codes, child_offset):
+def test_iterator_union_slices(request, mode, type_codes, child_offset):
     pa = pytest.importorskip("pyarrow")
+
+    request.applymarker(
+        pytest.mark.xfail(
+            mode == "sparse" and int(pa.__version__.split(".")[0]) < 25,
+            reason="pyarrow < 25 returns wrong values for sliced sparse unions",
+            strict=True,
+        )
+    )
 
     type_ids = pa.array([type_codes[i] for i in [0, 0, 1, 1, 0, 1]], pa.int8())
     if mode == "sparse":

@@ -154,6 +154,16 @@ def test_schema_decimal():
     assert schema_obj.precision == 10
     assert schema_obj.scale == 3
 
+    schema_obj = na.decimal32(5, 2)
+    assert schema_obj.type == na.Type.DECIMAL32
+    assert schema_obj.precision == 5
+    assert schema_obj.scale == 2
+
+    schema_obj = na.decimal64(15, 3)
+    assert schema_obj.type == na.Type.DECIMAL64
+    assert schema_obj.precision == 15
+    assert schema_obj.scale == 3
+
 
 def test_schema_struct():
     # Make sure we can use just a list

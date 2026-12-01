@@ -1374,6 +1374,71 @@ TEST(NanoarrowIpcTest, NanoarrowIpcFooterDecodingErrors) {
   EXPECT_EQ(decoder->header_size_bytes, 0xFFFF);
 }
 
+TEST(NanoarrowIpcTest, NanoarrowIpcFooterSizeOverflow) {
+  struct ArrowError error;
+
+  nanoarrow::ipc::UniqueDecoder decoder;
+  ArrowIpcDecoderInit(decoder.get());
+
+  // A footer size close to INT32_MAX must not overflow the size computation
+  struct ArrowBufferView data = {{"\0\0\0\0\0\0"
+                                  "\xFE\xFF\xFF\x7F"
+                                  "ARROW1"},
+                                 16};
+  EXPECT_EQ(ArrowIpcDecoderVerifyFooter(decoder.get(), data, &error), ESPIPE);
+  EXPECT_STREQ(error.message,
+               "Expected >= 2147483656 bytes of data but only 16 bytes are in the "
+               "buffer");
+  EXPECT_EQ(decoder->header_size_bytes, 0x7FFFFFFE);
+
+  // DecodeFooter must not read out of bounds either
+  EXPECT_EQ(ArrowIpcDecoderPeekFooter(decoder.get(), data, &error), NANOARROW_OK)
+      << error.message;
+  EXPECT_EQ(ArrowIpcDecoderDecodeFooter(decoder.get(), data, &error), ESPIPE);
+}
+
+TEST(NanoarrowIpcTest, NanoarrowIpcVerifyRootOffsetOverflow) {
+  struct ArrowError error;
+
+  nanoarrow::ipc::UniqueDecoder decoder;
+  ArrowIpcDecoderInit(decoder.get());
+
+  // A message whose flatbuffer root offset is 0xFFFFFFFC: where size_t is 32 bits,
+  // adding the size of the offset wraps to zero, which must not pass the bounds check
+  alignas(8) const uint8_t message[] = {0xFF, 0xFF, 0xFF, 0xFF, 8, 0, 0, 0,
+                                        0xFC, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0};
+  struct ArrowBufferView data;
+  data.data.as_uint8 = message;
+  data.size_bytes = sizeof(message);
+
+  EXPECT_EQ(ArrowIpcDecoderVerifyHeader(decoder.get(), data, &error), EINVAL);
+  EXPECT_STREQ(error.message,
+               "Message flatbuffer verification failed (15) table header out of range "
+               "or unaligned");
+}
+
+TEST(NanoarrowIpcTest, NanoarrowIpcFooterMissingSchema) {
+  struct ArrowError error;
+
+  nanoarrow::ipc::UniqueDecoder decoder;
+  ArrowIpcDecoderInit(decoder.get());
+
+  // A Footer flatbuffer with an empty table (no schema, no blocks), followed by
+  // the footer size (12) and the magic bytes
+  alignas(8) const uint8_t footer_bytes[] = {
+      8, 0, 0, 0, 4, 0, 4, 0, 4, 0, 0, 0, 12, 0, 0, 0, 'A', 'R', 'R', 'O', 'W', '1'};
+  struct ArrowBufferView data = {{footer_bytes}, sizeof(footer_bytes)};
+
+  EXPECT_EQ(ArrowIpcDecoderVerifyFooter(decoder.get(), data, &error), EINVAL);
+  EXPECT_STREQ(error.message, "Footer has no schema");
+
+  EXPECT_EQ(ArrowIpcDecoderPeekFooter(decoder.get(), data, &error), NANOARROW_OK)
+      << error.message;
+  error.message[0] = '\0';
+  EXPECT_EQ(ArrowIpcDecoderDecodeFooter(decoder.get(), data, &error), EINVAL);
+  EXPECT_STREQ(error.message, "Footer has no schema");
+}
+
 #if defined(NANOARROW_BUILD_TESTS_WITH_ARROW)
 class ArrowTypeParameterizedTestFixture
     : public ::testing::TestWithParam<std::shared_ptr<arrow::DataType>> {

@@ -263,6 +263,9 @@ class PyIterator(ArrayViewBaseIterator):
             yield None if item is None else {key: val for key, val in zip(names, item)}
 
     def _list_iter(self, offset, length):
+        if length == 0:
+            return
+
         view = self._array_view
         offset += view.offset
 
@@ -435,11 +438,17 @@ class PyIterator(ArrayViewBaseIterator):
         scaleb = Decimal(-self._schema_view.decimal_scale)
         context = Context(prec=precision)
 
+        # decimal32 and decimal64 storage is already iterated as int; wider
+        # decimals are iterated as bytes.
+        from_bytes = self._schema_view.decimal_bitwidth > 64
+
         for item in storage:
             if item is None:
                 yield None
             else:
-                int_value = int.from_bytes(item, byteorder, signed=True)
+                int_value = (
+                    int.from_bytes(item, byteorder, signed=True) if from_bytes else item
+                )
                 yield Decimal(int_value).scaleb(scaleb, context)
 
     def _date_iter(self, offset, length):
@@ -658,6 +667,8 @@ _ITEMS_ITER_LOOKUP = {
     _types.TIME64: "_time_iter",
     _types.TIMESTAMP: "_timestamp_iter",
     _types.DURATION: "_duration_iter",
+    _types.DECIMAL32: "_decimal_iter",
+    _types.DECIMAL64: "_decimal_iter",
     _types.DECIMAL128: "_decimal_iter",
     _types.DECIMAL256: "_decimal_iter",
     _types.STRING_VIEW: "_string_view_iter",
