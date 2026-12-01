@@ -134,9 +134,10 @@ jobs:
         with:
           python-version: '3.x'
 
-      - name: Install valgrind
+      - name: Install system dependencies
         run: |
-          sudo apt-get update && sudo apt-get install -y valgrind
+          sudo apt-get update
+          sudo apt-get install -y libxml2-dev libxslt1-dev valgrind
 
       # the gcovr shipped with 24.04 does not work with source files over 10k lines
       # so we use Python to install a newer version. See also

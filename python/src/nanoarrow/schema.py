@@ -62,6 +62,8 @@ class Type(enum.Enum):
     TIME64 = int(_types.TIME64)
     INTERVAL_MONTHS = int(_types.INTERVAL_MONTHS)
     INTERVAL_DAY_TIME = int(_types.INTERVAL_DAY_TIME)
+    DECIMAL32 = int(_types.DECIMAL32)
+    DECIMAL64 = int(_types.DECIMAL64)
     DECIMAL128 = int(_types.DECIMAL128)
     DECIMAL256 = int(_types.DECIMAL256)
     LIST = int(_types.LIST)
@@ -1100,6 +1102,52 @@ def interval_month_day_nano(nullable: bool = True) -> Schema:
     return Schema(Type.INTERVAL_MONTH_DAY_NANO, nullable=nullable)
 
 
+def decimal32(precision: int, scale: int, nullable: bool = True) -> Schema:
+    """Create an instance of a 32-bit decimal type.
+
+    Parameters
+    ----------
+    precision : int
+        The number of significant digits representable by this type. Must be
+        between 1 and 9.
+    scale : int
+        The number of digits after the decimal point for values of this type.
+    nullable : bool, optional
+        Use ``False`` to mark this field as non-nullable.
+
+    Examples
+    --------
+
+    >>> import nanoarrow as na
+    >>> na.decimal32(5, 2)
+    <Schema> decimal32(5, 2)
+    """
+    return Schema(Type.DECIMAL32, precision=precision, scale=scale, nullable=nullable)
+
+
+def decimal64(precision: int, scale: int, nullable: bool = True) -> Schema:
+    """Create an instance of a 64-bit decimal type.
+
+    Parameters
+    ----------
+    precision : int
+        The number of significant digits representable by this type. Must be
+        between 1 and 18.
+    scale : int
+        The number of digits after the decimal point for values of this type.
+    nullable : bool, optional
+        Use ``False`` to mark this field as non-nullable.
+
+    Examples
+    --------
+
+    >>> import nanoarrow as na
+    >>> na.decimal64(10, 3)
+    <Schema> decimal64(10, 3)
+    """
+    return Schema(Type.DECIMAL64, precision=precision, scale=scale, nullable=nullable)
+
+
 def decimal128(precision: int, scale: int, nullable: bool = True) -> Schema:
     """Create an instance of a 128-bit decimal type.
 
@@ -1538,6 +1586,8 @@ _PARAM_NAMES = {
     _types.TIME32: ("unit",),
     _types.TIME64: ("unit",),
     _types.DURATION: ("unit",),
+    _types.DECIMAL32: ("precision", "scale"),
+    _types.DECIMAL64: ("precision", "scale"),
     _types.DECIMAL128: ("precision", "scale"),
     _types.DECIMAL256: ("precision", "scale"),
     _types.STRUCT: ("fields",),

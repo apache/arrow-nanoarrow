@@ -163,6 +163,8 @@ def test_iterator_nullable_binary(arrow_type):
     [
         ("binary", (2,), [b"aa", b"bb", b"cc", b"dd"]),
         ("float16", (), [1.0, 2.0, 3.0, 4.0]),
+        ("decimal32", (5, 2), [decimal.Decimal(i) for i in range(1, 5)]),
+        ("decimal64", (10, 2), [decimal.Decimal(i) for i in range(1, 5)]),
         ("decimal128", (10, 2), [decimal.Decimal(i) for i in range(1, 5)]),
         ("decimal256", (10, 2), [decimal.Decimal(i) for i in range(1, 5)]),
         ("month_day_nano_interval", (), [(i, i + 1, i + 2) for i in range(4)]),
@@ -499,8 +501,17 @@ def test_iterator_decimal():
     with decimal.localcontext(decimal.Context(prec=1)):
         assert list(iter_py(array)) == items
 
+    array = pa.array(items, pa.decimal64(11, 4))
+    assert list(iter_py(array)) == items
 
-@pytest.mark.parametrize("bitwidth,precision", [(128, 38), (256, 76)])
+    small_items = [decimal.Decimal("12.345"), None, decimal.Decimal("-12.345")]
+    array = pa.array(small_items, pa.decimal32(5, 3))
+    assert list(iter_py(array)) == small_items
+
+
+@pytest.mark.parametrize(
+    "bitwidth,precision", [(32, 9), (64, 18), (128, 38), (256, 76)]
+)
 @pytest.mark.parametrize("scale", [-2, 0, 2, None])
 def test_iterator_decimal_precision(bitwidth, precision, scale):
     pa = pytest.importorskip("pyarrow")
