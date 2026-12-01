@@ -17,9 +17,8 @@
 
 """Realistic multi-threaded scenarios.
 
-These tests start their own threads (rather than relying on pytest-run-parallel)
-so that many threads operate on the *same* object at the same time. They are most
-meaningful on a free-threaded build of Python but are valid on any build.
+These tests start their own threads so that many threads operate on the
+*same* object at the same time.
 """
 
 import sys
@@ -79,11 +78,10 @@ def c_array_with_unknown_null_count(n: int) -> CArray:
     return builder.finish()
 
 
-@pytest.mark.thread_unsafe(reason="starts its own threads")
 def test_shared_array_read_concurrently() -> None:
     """Test concurrent reads to a shared array.
 
-    One Array shared by many threads, each of which only eads it. Every read
+    One Array shared by many threads, each of which only reads it. Every read
     path below creates its own ArrowArrayView, so the lazily computed null
     count is cached on memory private to each thread and never written to the
     shared ArrowArrays.
