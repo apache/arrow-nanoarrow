@@ -29,9 +29,6 @@ on:
       - 'src/nanoarrow/**'
       - 'python/**'
 
-env:
-  FORCE_COLOR: 1
-
 permissions:
   contents: read
 
