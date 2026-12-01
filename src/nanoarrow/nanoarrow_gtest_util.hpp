@@ -27,6 +27,16 @@
 ///
 /// Utilities for testing nanoarrow structures and functions.
 
+/// \brief Expect an expression to return NANOARROW_OK, appending the ArrowError
+/// message on failure. Pass nullptr if no ArrowError is available.
+#define EXPECT_NANOARROW_OK(EXPR, ERROR) \
+  EXPECT_EQ((EXPR), NANOARROW_OK) << ArrowErrorMessage(ERROR)
+
+/// \brief Assert an expression returns NANOARROW_OK, appending the ArrowError
+/// message on failure. Pass nullptr if no ArrowError is available.
+#define ASSERT_NANOARROW_OK(EXPR, ERROR) \
+  ASSERT_EQ((EXPR), NANOARROW_OK) << ArrowErrorMessage(ERROR)
+
 namespace nanoarrow {
 namespace internal {
 
