@@ -140,3 +140,23 @@ def test_shared_stream_consumed_concurrently() -> None:
     received = [value for values in run_concurrently(consume) for value in values]
 
     assert sorted(received) == list(range(n_arrays))
+
+
+def test_shared_schema_metadata_read_concurrently() -> None:
+    """Test concurrent reads of shared schema metadata.
+
+    One SchemaMetadata shared by many threads, each of which iterates over it
+    repeatedly. Every pass must see every key/value pair exactly once.
+    """
+    n_rounds = 500
+
+    meta = {f"key{i}".encode(): f"value{i}".encode() for i in range(20)}
+    metadata = na.c_schema(na.int32()).modify(metadata=meta).metadata
+    expected = list(meta.items())
+
+    def read(barrier: threading.Barrier) -> None:
+        barrier.wait()
+        for _ in range(n_rounds):
+            assert list(metadata.items()) == expected
+
+    run_concurrently(read)
