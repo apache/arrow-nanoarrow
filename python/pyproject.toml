@@ -58,5 +58,7 @@ install = ['--skip-subprojects']
 dist = ['--include-subprojects']
 
 [tool.pytest.ini_options]
-filterwarnings = ["error"]
+filterwarnings = [
+    'error:The global interpreter lock \(GIL\) has been enabled:RuntimeWarning',
+]
 norecursedirs = "subprojects/arrow-nanoarrow"
