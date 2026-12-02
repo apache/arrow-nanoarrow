@@ -30,9 +30,9 @@ from typing import TypeVar
 import pytest
 from nanoarrow._array import CArray, CArrayBuilder
 from nanoarrow._array_stream import CArrayStream
-from nanoarrow.ipc import InputStream, StreamWriter
 
 import nanoarrow as na
+from nanoarrow.ipc import InputStream, StreamWriter
 
 # Every test in this module starts its own threads, which Pyodide (and other
 # WebAssembly builds of Python) cannot do.
@@ -165,7 +165,10 @@ def test_shared_ipc_file_stream_consumed_concurrently(tmp_path) -> None:
     schema = na.struct({"x": na.int64()})
     c_arrays = [
         na.c_array_from_buffers(
-            schema, 1, [None], children=[na.c_array([i], na.int64())]
+            schema,
+            1,
+            [None],
+            children=[na.c_array([i], na.int64())],
         )
         for i in range(n_arrays)
     ]
@@ -182,9 +185,7 @@ def test_shared_ipc_file_stream_consumed_concurrently(tmp_path) -> None:
                 barrier.wait()
                 return [na.Array(c_array).to_pylist()[0]["x"] for c_array in stream]
 
-            received = [
-                value for values in run_concurrently(consume) for value in values
-            ]
+            received = [val for values in run_concurrently(consume) for val in values]
 
         # [0, 1, 2, ...]
         assert sorted(received) == list(range(n_arrays))
