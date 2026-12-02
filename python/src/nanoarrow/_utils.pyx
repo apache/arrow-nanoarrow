@@ -299,7 +299,8 @@ def get_pyobject_buffer_count():
     used to test shallow copy behaviour for leaked PyObject references.
     """
     global pyobject_buffer_count
-    return pyobject_buffer_count
+    with _pyobject_buffer_count_lock:
+        return pyobject_buffer_count
 
 
 cdef void c_deallocate_pyobject_buffer(ArrowBufferAllocator* allocator, uint8_t* ptr, int64_t size) noexcept with gil:
