@@ -173,14 +173,15 @@ cdef class CArrayStream:
         -------
         PyCapsule
         """
-        if requested_schema is not None:
-            raise NotImplementedError("requested_schema")
-
         cdef:
             ArrowArrayStream* c_array_stream_out
 
         with cython.critical_section(self):
             self._assert_valid()
+
+            if requested_schema is not None:
+                raise NotImplementedError("requested_schema")
+
             array_stream_capsule = alloc_c_array_stream(&c_array_stream_out)
             ArrowArrayStreamMove(self._ptr, c_array_stream_out)
 
