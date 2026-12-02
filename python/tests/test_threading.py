@@ -18,7 +18,7 @@
 """Realistic multi-threaded scenarios.
 
 These tests start their own threads so that many threads operate on the
-*same* object at the same time.
+same object concurrently.
 """
 
 import sys
