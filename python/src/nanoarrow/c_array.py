@@ -16,6 +16,7 @@
 # under the License.
 
 from collections.abc import Iterable
+from itertools import repeat
 from typing import Any, Literal, Optional, Tuple
 
 from nanoarrow import _types
@@ -533,6 +534,45 @@ class ArrayFromIterableBuilder(ArrayBuilder):
     def _append_bytes(self, obj: Iterable) -> None:
         self._c_builder.append_bytes(obj)
 
+    def _append_fixed_size_lists(self, obj: Iterable) -> None:
+        size = self._schema_view.fixed_size
+        child_schema = self._schema.child(0)
+        child_nullable = c_schema_view(child_schema).nullable
+        validity = bytearray()
+
+        def child_values():
+            for row in obj:
+                validity.append(row is not None)
+                if row is None:
+                    if not self._schema_view.nullable:
+                        raise ValueError(
+                            "Unexpected null in non-nullable fixed-size list"
+                        )
+                    # A masked parent still occupies size slots in the child array.
+                    yield from repeat(None, size)
+                    continue
+
+                count = 0
+                for value in row:
+                    count += 1
+                    if count > size:
+                        raise ValueError(f"Expected {size} items in fixed-size list")
+                    if value is None and not child_nullable:
+                        raise ValueError("Unexpected null in non-nullable list item")
+                    yield value
+                if count != size:
+                    raise ValueError(f"Expected {size} items in fixed-size list")
+
+        child = c_array(child_values(), child_schema.modify(nullable=True))
+        self._c_builder.set_child(0, child, move=True)
+        self._c_builder.set_length(len(validity))
+        null_count = validity.count(0)
+        self._c_builder.set_null_count(null_count)
+        if null_count:
+            bitmap = CBufferBuilder().set_data_type(_types.BOOL)
+            bitmap.write_elements(validity)
+            self._c_builder.set_buffer(0, bitmap.finish(), move=True)
+
     def _build_nullable_array_using_array(self, obj: Iterable) -> None:
         wrapper = NoneAwareWrapperIterator(
             obj, self._schema_view.storage_type_id, self._schema_view.fixed_size
@@ -607,6 +647,7 @@ _ARRAY_BUILDER_FROM_ITERABLE_METHOD = {
     _types.BINARY: "_append_bytes",
     _types.LARGE_BINARY: "_append_bytes",
     _types.FIXED_SIZE_BINARY: "_append_bytes",
+    _types.FIXED_SIZE_LIST: "_append_fixed_size_lists",
     _types.BINARY_VIEW: "_append_bytes",
     _types.STRING: "_append_strings",
     _types.LARGE_STRING: "_append_strings",
