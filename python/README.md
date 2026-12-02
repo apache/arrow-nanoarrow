@@ -425,8 +425,10 @@ between threads:
   `iter_py()`, slicing it, or exporting it to another library.
 - **Array streams** (`CArrayStream`): several threads can consume the same
   stream, and each array goes to exactly one thread. This applies to streams
-  created by nanoarrow; consume a stream from another library from one thread
-  unless that library documents it as thread-safe.
+  that nanoarrow creates from arrays in memory. Consume a stream that reads
+  Arrow IPC data (e.g., from `nanoarrow.ipc.InputStream`) from one thread, and
+  do the same for a stream from another library unless that library documents
+  it as thread-safe.
 - **Buffers** (`CBuffer`): several threads can export the same buffer at once,
   for example with `memoryview()` or `numpy.asarray()`.
 - **Schemas** (`nanoarrow.Schema`, `CSchema`), including their metadata: any

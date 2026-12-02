@@ -30,6 +30,7 @@ from typing import TypeVar
 import pytest
 from nanoarrow._array import CArray, CArrayBuilder
 from nanoarrow._array_stream import CArrayStream
+from nanoarrow.ipc import InputStream, StreamWriter
 
 import nanoarrow as na
 
@@ -141,6 +142,52 @@ def test_shared_stream_consumed_concurrently() -> None:
 
     # [0, 1, 2, ...]
     assert sorted(received) == list(range(n_arrays))
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Reading from a file releases the thread state, which suspends the "
+        "CArrayStream's critical section and lets another thread into the "
+        "IPC decoder"
+    ),
+)
+def test_shared_ipc_file_stream_consumed_concurrently(tmp_path) -> None:
+    """Test concurrent consumption of a shared stream read from an IPC file.
+
+    Like test_shared_stream_consumed_concurrently, but each array is decoded
+    from a file as it is pulled, so ArrowArrayStreamGetNext() does I/O through
+    a Python file object.
+    """
+    n_arrays = 2_000
+    n_rounds = 5
+
+    schema = na.struct({"x": na.int64()})
+    c_arrays = [
+        na.c_array_from_buffers(
+            schema, 1, [None], children=[na.c_array([i], na.int64())]
+        )
+        for i in range(n_arrays)
+    ]
+    path = tmp_path / "stream.arrows"
+    with StreamWriter.from_path(path) as writer:
+        writer.write_stream(CArrayStream.from_c_arrays(c_arrays, na.c_schema(schema)))
+
+    # Repeat so that the result does not depend on one lucky round
+    for _ in range(n_rounds):
+        with InputStream.from_path(path) as input_stream:
+            stream = na.c_array_stream(input_stream)
+
+            def consume(barrier: threading.Barrier) -> list[int]:
+                barrier.wait()
+                return [na.Array(c_array).to_pylist()[0]["x"] for c_array in stream]
+
+            received = [
+                value for values in run_concurrently(consume) for value in values
+            ]
+
+        # [0, 1, 2, ...]
+        assert sorted(received) == list(range(n_arrays))
 
 
 def test_shared_schema_metadata_read_concurrently() -> None:
