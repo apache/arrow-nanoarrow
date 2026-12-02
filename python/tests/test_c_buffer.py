@@ -257,6 +257,29 @@ def test_c_buffer_builder():
         builder.advance(114)
 
 
+def test_c_buffer_buffer_protocol_release():
+    import platform
+
+    buffer = na.c_buffer([1, 2, 3], na.int64())
+
+    with memoryview(buffer) as mv:
+        assert mv.obj is buffer
+        assert buffer._get_buffer_count == 1
+
+        with pytest.raises(
+            RuntimeError,
+            match=r"CBuffer already open \(1 references\)",
+        ):
+            buffer.view()
+
+    if platform.python_implementation() == "PyPy":
+        pytest.skip("memoryview() release is not guaranteed on PyPy")
+
+    # Releasing the memoryview releases the CBuffer, which can then be consumed
+    assert buffer._get_buffer_count == 0
+    assert list(buffer.view()) == [1, 2, 3]
+
+
 def test_c_buffer_builder_buffer_protocol():
     import platform
 

@@ -160,3 +160,25 @@ def test_shared_schema_metadata_read_concurrently() -> None:
             assert list(metadata.items()) == expected
 
     run_concurrently(read)
+
+
+def test_shared_buffer_exported_concurrently() -> None:
+    """Test concurrent buffer protocol exports of a shared buffer.
+
+    One CBuffer shared by many threads, each of which repeatedly exports it
+    with memoryview() and releases it. The CBuffer counts open exports, so once
+    every memoryview is released the count must be back to zero.
+    """
+    n_rounds = 2_000
+
+    buffer = na.c_buffer(list(range(1_000)), na.int64())
+
+    def export(barrier: threading.Barrier) -> None:
+        barrier.wait()
+        for _ in range(n_rounds):
+            with memoryview(buffer) as mv:
+                assert mv[0] == 0
+
+    run_concurrently(export)
+
+    assert buffer._get_buffer_count == 0
