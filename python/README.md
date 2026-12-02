@@ -414,6 +414,33 @@ na.ArrayStream(reader).read_all()
 
 
 
+## Thread safety
+
+nanoarrow supports free-threaded builds of Python (e.g., `python3.14t`):
+importing it doesn't re-enable the GIL. The following objects can be shared
+between threads:
+
+- **Arrays** (`nanoarrow.Array`, `CArray`): any number of threads can read the
+  same array at once, for example by converting it with `to_pylist()` or
+  `iter_py()`, slicing it, or exporting it to another library.
+- **Array streams** (`CArrayStream`): several threads can consume the same
+  stream, and each array goes to exactly one thread. This applies to streams
+  created by nanoarrow; consume a stream from another library from one thread
+  unless that library documents it as thread-safe.
+- **Buffers** (`CBuffer`): several threads can export the same buffer at once,
+  for example with `memoryview()` or `numpy.asarray()`.
+- **Schemas** (`nanoarrow.Schema`, `CSchema`), including their metadata: any
+  number of threads can read the same schema at once.
+
+Builders (`CArrayBuilder`, `CBufferBuilder` and `CSchemaBuilder`) are **not**
+thread-safe: use each builder from one thread at a time, or guard it with your
+own lock (e.g., `threading.Lock`). Functions such as `na.c_array()` and
+`na.c_buffer()` create a new builder for every call, so calling them from
+several threads at once is safe.
+
+Other low-level objects, such as `CArrayView`, should also be used from one
+thread at a time.
+
 ## Development
 
 Python bindings for nanoarrow are managed with [setuptools](https://setuptools.pypa.io/en/latest/index.html).
