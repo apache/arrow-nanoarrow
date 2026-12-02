@@ -139,6 +139,7 @@ def test_shared_stream_consumed_concurrently() -> None:
 
     received = [value for values in run_concurrently(consume) for value in values]
 
+    # [0, 1, 2, ...]
     assert sorted(received) == list(range(n_arrays))
 
 
