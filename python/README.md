@@ -441,6 +441,10 @@ several threads at once is safe.
 Other low-level objects, such as `CArrayView`, should also be used from one
 thread at a time.
 
+If you run into a crash, incorrect result or other problem when using
+nanoarrow from several threads, please
+[open an issue](https://github.com/apache/arrow-nanoarrow/issues).
+
 ## Development
 
 Python bindings for nanoarrow are managed with [setuptools](https://setuptools.pypa.io/en/latest/index.html).
