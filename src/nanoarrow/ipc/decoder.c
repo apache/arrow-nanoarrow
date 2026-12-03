@@ -1754,8 +1754,13 @@ ArrowErrorCode ArrowIpcDecoderPeekFooter(struct ArrowIpcDecoder* decoder,
   const char* footer_size_data = magic - sizeof(int32_t);
 
   if (memcmp(magic, NANOARROW_IPC_MAGIC, strlen(NANOARROW_IPC_MAGIC)) != 0) {
-    // data is not NUL-terminated: print only the bytes that were compared
-    ArrowErrorSet(error, "Expected file to end with ARROW1 but got %.6s", magic);
+    // Print the compared bytes as hex because they may not be printable characters.
+    const uint8_t* magic_bytes = (const uint8_t*)magic;
+    ArrowErrorSet(
+        error, "Expected file to end with ARROW1 but got %02x %02x %02x %02x %02x %02x",
+        (unsigned int)magic_bytes[0], (unsigned int)magic_bytes[1],
+        (unsigned int)magic_bytes[2], (unsigned int)magic_bytes[3],
+        (unsigned int)magic_bytes[4], (unsigned int)magic_bytes[5]);
     return EINVAL;
   }
 
