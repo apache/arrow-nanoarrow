@@ -16,8 +16,9 @@
 # under the License.
 
 import warnings
+from bisect import bisect_left, bisect_right
 from functools import cached_property
-from itertools import chain, groupby, islice, repeat
+from itertools import groupby, islice, repeat
 from typing import Iterable, Tuple
 
 from nanoarrow._array import CArrayView
@@ -291,23 +292,19 @@ class PyIterator(ArrayViewBaseIterator):
 
         offset += self._array_view.offset
         stop = offset + length
-        run_ends = iter(self._children[0])
+        run_ends_view = self._children[0]._array_view
+        run_ends = memoryview(run_ends_view.buffer(1))[
+            run_ends_view.offset : run_ends_view.offset + len(run_ends_view)
+        ]
+        first = bisect_right(run_ends, offset)
+        past_last = bisect_left(run_ends, stop, first) + 1
         values = self._children[1]
-        for run_index, run_end in enumerate(run_ends):
-            if run_end <= offset:
-                continue
-
-            # Start at the first overlapping run without converting skipped values.
-            value_iter = values._iter_chunk(
-                run_index, len(values._array_view) - run_index
-            )
-            for run_end, value in zip(chain((run_end,), run_ends), value_iter):
-                end = min(run_end, stop)
-                yield from repeat(value, end - offset)
-                if end == stop:
-                    return
-                offset = end
-            return
+        for run_end, value in zip(
+            run_ends[first:past_last], values._iter_chunk(first, past_last - first)
+        ):
+            end = min(run_end, stop)
+            yield from repeat(value, end - offset)
+            offset = end
 
     def _map_iter(self, offset: int, length: int):
         if length == 0:
