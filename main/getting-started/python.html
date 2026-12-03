@@ -720,6 +720,40 @@ it like an iterator. The <code class="docutils literal notranslate"><span class=
 </div>
 </section>
 </section>
+<section id="thread-safety">
+<h2>Thread safety<a class="headerlink" href="#thread-safety" title="Link to this heading">#</a></h2>
+<p>nanoarrow supports free-threaded builds of Python (e.g.,
+<code class="docutils literal notranslate"><span class="pre">python3.14t</span></code>): importing it doesn’t re-enable the GIL. The following
+objects can be shared between threads:</p>
+<ul class="simple">
+<li><p><strong>Arrays</strong> (<code class="docutils literal notranslate"><span class="pre">nanoarrow.Array</span></code>, <code class="docutils literal notranslate"><span class="pre">CArray</span></code>): any number of threads
+can read the same array at once, for example by converting it with
+<code class="docutils literal notranslate"><span class="pre">to_pylist()</span></code> or <code class="docutils literal notranslate"><span class="pre">iter_py()</span></code>, slicing it, or exporting it to
+another library.</p></li>
+<li><p><strong>Array streams</strong> (<code class="docutils literal notranslate"><span class="pre">CArrayStream</span></code>): several threads can consume the
+same stream, and each array goes to exactly one thread. This applies
+to streams that nanoarrow creates from arrays in memory. Arrays are
+taken from the stream one at a time; for parallelism, do the work on
+each array in the thread that receives it. Consume a stream that reads
+Arrow IPC data (e.g., from <code class="docutils literal notranslate"><span class="pre">nanoarrow.ipc.InputStream</span></code>) from one
+thread, and do the same for a stream from another library unless that
+library documents it as thread-safe.</p></li>
+<li><p><strong>Buffers</strong> (<code class="docutils literal notranslate"><span class="pre">CBuffer</span></code>): several threads can export the same buffer
+at once, for example with <code class="docutils literal notranslate"><span class="pre">memoryview()</span></code> or <code class="docutils literal notranslate"><span class="pre">numpy.asarray()</span></code>.</p></li>
+<li><p><strong>Schemas</strong> (<code class="docutils literal notranslate"><span class="pre">nanoarrow.Schema</span></code>, <code class="docutils literal notranslate"><span class="pre">CSchema</span></code>), including their
+metadata: any number of threads can read the same schema at once.</p></li>
+</ul>
+<p>Builders (<code class="docutils literal notranslate"><span class="pre">CArrayBuilder</span></code>, <code class="docutils literal notranslate"><span class="pre">CBufferBuilder</span></code> and <code class="docutils literal notranslate"><span class="pre">CSchemaBuilder</span></code>)
+are <strong>not</strong> thread-safe: use each builder from one thread at a time, or
+guard it with your own lock (e.g., <code class="docutils literal notranslate"><span class="pre">threading.Lock</span></code>). Functions such
+as <code class="docutils literal notranslate"><span class="pre">na.c_array()</span></code> and <code class="docutils literal notranslate"><span class="pre">na.c_buffer()</span></code> create a new builder for every
+call, so calling them from several threads at once is safe.</p>
+<p>Other low-level objects, such as <code class="docutils literal notranslate"><span class="pre">CArrayView</span></code>, should also be used
+from one thread at a time.</p>
+<p>If you run into a crash, incorrect result or other problem when using
+nanoarrow from several threads, please <a class="reference external" href="https://github.com/apache/arrow-nanoarrow/issues">open an
+issue</a>.</p>
+</section>
 <section id="development">
 <h2>Development<a class="headerlink" href="#development" title="Link to this heading">#</a></h2>
 <p>Python bindings for nanoarrow are managed with
@@ -814,6 +848,7 @@ in the working tree.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#array-streams">Array streams</a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#thread-safety">Thread safety</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#development">Development</a></li>
 </ul>
   </nav></div>
