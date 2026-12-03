@@ -173,6 +173,14 @@ apk add bash linux-headers git cmake R R-dev g++ gnupg curl python3-dev libuv-de
 
 ### Big endian
 
+When running on a Linux host with a different native architecture, Docker needs
+a registered s390x user-mode emulator. For example, register QEMU before setting
+`DOCKER_DEFAULT_PLATFORM`:
+
+```bash
+docker run --privileged --rm tonistiigi/binfmt --install s390x
+```
+
 One can verify a nanoarrow release candidate on big endian by setting
 `DOCKER_DEFAULT_PLATFORM=linux/s390x` and following the instructions for
 [Alpine Linux](#alpine-linux), [Fedora](#fedora), or [Debian/Ubuntu](#debianubuntu).
