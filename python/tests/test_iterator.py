@@ -188,6 +188,74 @@ def test_iterator_struct_buffer_slice(type_name, type_args, items, nullable):
         assert na.Array(sliced_batch).to_pylist() == sliced_batch.to_pylist()
 
 
+@pytest.mark.parametrize("run_end_type", ["int16", "int32", "int64"])
+@pytest.mark.parametrize(
+    "values", [[1, None, -3], ["a", None, "bc"], [[1], None, [2, 3]]]
+)
+def test_iterator_run_end_encoded(run_end_type, values):
+    pa = pytest.importorskip("pyarrow")
+    array = pa.RunEndEncodedArray.from_arrays(
+        pa.array([2, 5, 9], type=getattr(pa, run_end_type)()), pa.array(values)
+    )
+
+    # Include slices inside runs, on boundaries, and empty slices at every offset.
+    for offset in range(len(array) + 1):
+        for length in range(len(array) - offset + 1):
+            sliced = array.slice(offset, length)
+            assert list(iter_py(sliced)) == sliced.to_pylist()
+
+
+def test_iterator_run_end_encoded_child_offsets():
+    pa = pytest.importorskip("pyarrow")
+    array = pa.RunEndEncodedArray.from_arrays(
+        pa.array([1, 3, 6, 9], type=pa.int32()).slice(1),
+        pa.array(["unused", "a", None, "bc"]).slice(1),
+    )
+    for offset, length in [(0, 9), (1, 5), (3, 5), (8, 1), (9, 0)]:
+        sliced = array.slice(offset, length)
+        assert list(iter_py(sliced)) == sliced.to_pylist()
+
+
+def test_iterator_run_end_encoded_nested():
+    pa = pytest.importorskip("pyarrow")
+    array = pa.RunEndEncodedArray.from_arrays([2, 5, 9], [1, None, 3])
+    arrays = [
+        pa.ListArray.from_arrays([0, 2, 7, 9], array),
+        pa.FixedSizeListArray.from_arrays(array, 3),
+        pa.StructArray.from_arrays([array], names=["value"]),
+    ]
+    for nested in arrays:
+        assert list(iter_py(nested)) == nested.to_pylist()
+        assert list(iter_py(nested.slice(1))) == nested.slice(1).to_pylist()
+
+
+def test_iterator_run_end_encoded_empty_chunks():
+    pa = pytest.importorskip("pyarrow")
+    array = pa.RunEndEncodedArray.from_arrays([2, 5, 9], [1, None, 3])
+    chunked = pa.chunked_array(
+        [array.slice(0, 0), array.slice(1, 4), array.slice(0, 0), array.slice(5, 4)]
+    )
+    assert list(iter_py(chunked)) == chunked.to_pylist()
+
+
+def test_iterator_run_end_encoded_does_not_convert_unused_values():
+    pa = pytest.importorskip("pyarrow")
+    # The first and last runs contain timestamps outside Python's datetime range.
+    array = pa.RunEndEncodedArray.from_arrays(
+        [2, 4, 6], pa.array([2**63 - 1, 0, 2**63 - 1], type=pa.timestamp("s"))
+    )
+    sliced = array.slice(2, 2)
+    assert list(iter_py(sliced)) == sliced.to_pylist()
+
+
+def test_iterator_run_end_encoded_empty():
+    pa = pytest.importorskip("pyarrow")
+    array = pa.RunEndEncodedArray.from_arrays(
+        pa.array([], type=pa.int32()), pa.array([], type=pa.string())
+    )
+    assert list(iter_py(array)) == []
+
+
 def test_iter_tuples():
     array = na.c_array_from_buffers(
         na.struct({"col1": na.int32(), "col2": na.bool_()}),

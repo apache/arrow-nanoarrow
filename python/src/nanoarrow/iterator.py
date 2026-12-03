@@ -16,6 +16,7 @@
 # under the License.
 
 import warnings
+from bisect import bisect_left, bisect_right
 from functools import cached_property
 from itertools import groupby, islice, repeat
 from typing import Iterable, Tuple
@@ -33,7 +34,8 @@ def iter_py(obj, schema=None) -> Iterable:
     """Iterate over items in zero or more arrays
 
     Returns an iterator over an array stream where each item is a
-    Python representation of the next element.
+    Python representation of the next element. Run-end-encoded arrays are
+    expanded to their logical values.
 
     Paramters
     ---------
@@ -283,6 +285,26 @@ class PyIterator(ArrayViewBaseIterator):
         else:
             for start, end in zip(starts, ends):
                 yield list(islice(child_iter, end - start))
+
+    def _run_end_encoded_iter(self, offset, length):
+        if length == 0:
+            return
+
+        offset += self._array_view.offset
+        stop = offset + length
+        run_ends_view = self._children[0]._array_view
+        run_ends = memoryview(run_ends_view.buffer(1))[
+            run_ends_view.offset : run_ends_view.offset + len(run_ends_view)
+        ]
+        first = bisect_right(run_ends, offset)
+        past_last = bisect_left(run_ends, stop, first) + 1
+        values = self._children[1]
+        for run_end, value in zip(
+            run_ends[first:past_last], values._iter_chunk(first, past_last - first)
+        ):
+            end = min(run_end, stop)
+            yield from repeat(value, end - offset)
+            offset = end
 
     def _list_view_iter(self, offset, length):
         view = self._array_view
@@ -675,6 +697,7 @@ _ITEMS_ITER_LOOKUP = {
     _types.LIST_VIEW: "_list_view_iter",
     _types.LARGE_LIST_VIEW: "_list_view_iter",
     _types.MAP: "_map_iter",
+    _types.RUN_END_ENCODED: "_run_end_encoded_iter",
     _types.FIXED_SIZE_LIST: "_fixed_size_list_iter",
     _types.SPARSE_UNION: "_sparse_union_iter",
     _types.DENSE_UNION: "_dense_union_iter",
