@@ -19,8 +19,10 @@
 #
 # Requirements
 # - cmake >= 3.18
-# - R >= 3.5.0
-# - Python >= 3.8
+# - C/C++ compiler and build tool (e.g., make)
+# - R >= 4.0 (for R verification)
+# - Python >= 3.9 (also used to bundle C and R sources)
+# - git and curl (for fetching sources, test data, and release artifacts)
 # - gpg (for key verification)
 # - shasum or sha512sum
 #
@@ -28,11 +30,13 @@
 # - CMAKE_BIN: Command to use for cmake (e.g., cmake3 on Centos7)
 # - CTEST_BIN: Command to use for ctest (e.g., ctest3 on Centos7)
 # - NANOARROW_CMAKE_OPTIONS (e.g., to help cmake find Arrow C++)
+# - PYTHON_BIN: Python interpreter used to create the virtual environment and
+#   bundle R sources. Defaults to python3, falling back to python.
 # - R_HOME: Path to the desired R installation. Defaults to `R` on PATH.
 # - NANOARROW_ARROW_TESTING_DIR: A path to a checkout of apache/arrow-testing.
 #   If unset, the script will check out a version into NANOARROW_TMPDIR.
 # - NANOARROW_TMPDIR: Use to specify a persistent directory such that verification
-#   results are more easily retrieved.
+#   results are more easily retrieved. Use a fresh directory for each run.
 # - NANOARROW_ACCEPT_IMPORT_GPG_KEYS_ERROR: Don't stop verification even when
 #   "gpg --import KEYS" returns an error. In general, we should not use this
 #   to ensure importing all GPG keys. But newer algorithms such as ed25519 may
@@ -41,10 +45,12 @@
 #   nanoarrow Python build and/or test dependencies may be installed. If empty,
 #   a temporary virtual environment will be created using Python from PYTHON_BIN
 #   or python3 if PYTHON_BIN is empty.
-# - TEST_SOURCE: Set to 0 to selectively run component verification.
+# - TEST_DEFAULT: Default for TEST_SOURCE. Set to 0 and enable individual
+#   components with TEST_C=1, TEST_R=1, or TEST_PYTHON=1.
+# - TEST_SOURCE: Default for TEST_C, TEST_R, and TEST_PYTHON; defaults to TEST_DEFAULT.
 # - TEST_C: Builds C libraries and tests using the default CMake
 #   configuration. Defaults to the value of TEST_SOURCE.
-# - TEST_C_BUNDLED: Tests the bundled version of the C libraries.
+# - TEST_C_BUNDLED: Tests the bundled version of the C libraries. Defaults to TEST_C.
 # - TEST_R: Builds the R package source tarball and runs R CMD check.
 #   Defaults to the value of TEST_SOURCE.
 # - TEST_PYTHON: Builds the Python package and runs tests. Defaults to the value
@@ -265,7 +271,7 @@ test_r() {
   # For the purposes of this script, we don't install arrow because it takes too long
   # (but the arrow integration tests will run if the arrow package is installed anyway).
   # Using a manual approach because installing pak takes a while on some systems and
-  # beacuse the package versions don't matter much.
+  # because the package versions don't matter much.
   "$R_BIN" -e 'for (pkg in c("blob", "hms", "tibble", "rlang", "testthat", "tibble", "vctrs", "withr", "pkgbuild")) if (!requireNamespace(pkg, quietly = TRUE)) install.packages(pkg, repos = "https://cloud.r-project.org/")'
 
   show_info "Build the R package source tarball"

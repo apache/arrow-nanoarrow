@@ -33,31 +33,36 @@ cd arrow-nanoarrow/dev/release
 ./verify-release-candidate.sh 0.10.0 0
 ```
 
-The verification script itself is written in `bash` and requires the `curl`, `gpg`, and
+The verification script itself is written in `bash` and requires the `git`, `curl`, `gpg`, and
 `shasum`/`sha512sum` commands. These are typically available from a package
-manager except on Windows (see below). [CMake](https://cmake.org/download/),
-Python (>=3.9), and  a C/C++ compiler are required to verify the C libraries;
-Python (>=3.9) is required to verify the Python bindings; and R (>= 4.0) is
-required to verify the R bindings. See below for platform-specific direction
-for how to obtain verification dependencies.
+manager except on Windows (see below). [CMake](https://cmake.org/download/)
+(>=3.18), Python (>=3.9), and a C/C++ compiler are required to verify the C
+libraries, including the bundled sources. Python (>=3.9) and a C compiler are
+required to verify the Python bindings; R (>=4.0), Python, and a C compiler are
+required to verify the R bindings. Arrow C++ is optional. See below for
+platform-specific directions for how to obtain verification dependencies.
 
-To run only C library verification (requires CMake and Arrow C++ but not R or Python):
+To verify the current checkout instead of a release candidate, omit the version
+and release candidate number. To verify a remote Git revision, pass it as the
+only argument (e.g., `./verify-release-candidate.sh main`).
+
 Options are passed to the verification script using environment variables.
-For example, to run only C library verification (requires CMake and Python but not R):
-
-To run only C library verification (requires CMake but not R or Python):
+For example, to run only C library verification (requires CMake, Python, and a
+C/C++ compiler but not R or Arrow C++):
 
 ```bash
 TEST_DEFAULT=0 TEST_C=1 TEST_C_BUNDLED=1 ./verify-release-candidate.sh 0.10.0 0
 ```
 
-To run only R package verification (requires R but not CMake or Arrow C++):
+To run only R package verification (requires R, Python, and a C compiler but not
+CMake or Arrow C++):
 
 ```bash
 TEST_DEFAULT=0 TEST_R=1 ./verify-release-candidate.sh 0.10.0 0
 ```
 
-To run only Python verification (requires Python but not CMake or Arrow C++):
+To run only Python verification (requires Python and a C compiler but not CMake
+or Arrow C++):
 
 ```bash
 TEST_DEFAULT=0 TEST_PYTHON=1 ./verify-release-candidate.sh 0.10.0 0
@@ -84,16 +89,17 @@ For older MacOS or MacOS without Homebrew, you can
 ### Conda (Linux and MacOS)
 
 Using `conda`, one can install all requirements needed for verification on Linux
-or MacOS (e.g., `docker run --rm -it condaforge/mambaforge`). Users are recommended
+or MacOS (e.g., `docker run --rm -it condaforge/miniforge3`). Users are recommended
 to install `gnupg` using a system installer because of interactions with other installations that
-may cause a crash.
+may cause a crash. On Linux, also install `binutils` using the system package
+manager so that `nm` is on `PATH` for R's compiled-code checks.
 
 ```bash
-conda create --name nanoarrow-verify-rc
+conda create -c conda-forge --name nanoarrow-verify-rc "python>=3.9"
 conda activate nanoarrow-verify-rc
-conda config --set channel_priority strict
+conda config --env --set channel_priority strict
 
-conda install -c conda-forge compilers git cmake
+conda install -c conda-forge compilers git cmake curl
 # For R (see below about potential interactions with system R
 # before installing via conda on MacOS)
 conda install -c conda-forge r-testthat r-hms r-blob r-pkgbuild r-bit64
@@ -101,6 +107,10 @@ conda install -c conda-forge r-testthat r-hms r-blob r-pkgbuild r-bit64
 
 Note that using conda-provided R when there is also a system install of R
 on MacOS is unlikely to work.
+
+The verification script creates a Python virtual environment using Python from
+the active conda environment; install Python in `nanoarrow-verify-rc` rather than
+relying on the Python used by conda itself.
 
 ### Windows
 
@@ -125,6 +135,8 @@ On Debian/Ubuntu (e.g., `docker run --rm -it ubuntu:latest`) you can install pre
 
 ```bash
 apt-get update && apt-get install -y git g++ cmake r-base gnupg curl python3-dev python3-venv libuv1-dev
+# Select a UTF-8 locale for R CMD check (also available in the minimal image).
+export LANG=C.UTF-8
 ```
 
 If you have never installed an R package before, R verification will fail when it
@@ -139,6 +151,7 @@ using `dnf`:
 
 ```bash
 dnf install -y git cmake R gnupg curl python3-devel python3-virtualenv awk libuv-devel
+export LANG=C.UTF-8
 ```
 
 ### Arch Linux
