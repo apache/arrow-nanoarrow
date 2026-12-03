@@ -85,8 +85,6 @@ exclude_patterns = ["README_generated.rst"]
 #
 html_theme = "pydata_sphinx_theme"
 
-# Keep the navbar title short so the version switcher does not overlap the
-# navigation links at medium viewport widths
 html_title = f"nanoarrow {get_version()}"
 
 html_theme_options = {
