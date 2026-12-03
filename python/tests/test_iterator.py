@@ -273,6 +273,20 @@ def test_iterator_struct():
     ]
 
 
+@pytest.mark.parametrize("child_type", ["bool", "nullable_fixed_size_list"])
+@pytest.mark.parametrize("offset", [0, 1, 8])
+def test_iterator_empty_struct_with_bitmap_child(child_type, offset):
+    pa = pytest.importorskip("pyarrow")
+    if child_type == "bool":
+        child = pa.array([True, False] * 5)
+    else:
+        child = pa.array([[1, 2], None] * 5, type=pa.list_(pa.int64(), 2))
+
+    array = pa.StructArray.from_arrays([child], names=["value"]).slice(offset, 0)
+    assert list(iter_py(array)) == []
+    assert list(iter_tuples(array)) == []
+
+
 def test_iterator_nullable_struct():
     array = na.c_array_from_buffers(
         na.struct({"col1": na.int32(), "col2": na.bool_()}),

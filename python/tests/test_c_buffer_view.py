@@ -62,6 +62,12 @@ def test_buffer_view_bool_():
     assert "10010000" in repr(view)
 
 
+@pytest.mark.parametrize("offset", [0, 1, 7, 8, 9, 15, 16])
+def test_buffer_view_bool_empty_slice(offset):
+    view = na.c_array([1, 0] * 8, na.bool_()).view().buffer(1)
+    assert list(view.elements(offset, 0)) == []
+
+
 def test_buffer_view_bool_unpack():
     from array import array
 

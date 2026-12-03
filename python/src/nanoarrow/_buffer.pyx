@@ -483,6 +483,9 @@ cdef class CBufferView:
         cdef uint8_t item
         cdef int64_t i
 
+        if length == 0:
+            return
+
         if offset % 8 == 0:
             first_byte = offset // 8
             last_byte = self._shape
