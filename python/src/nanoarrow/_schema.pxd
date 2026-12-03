@@ -35,9 +35,6 @@ cdef class CLayout:
 cdef class SchemaMetadata:
     cdef object _base
     cdef const char* _metadata
-    cdef ArrowMetadataReader _reader
-
-    cdef _init_reader(self)
 
 
 cdef class CSchema:

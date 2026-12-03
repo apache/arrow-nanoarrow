@@ -60,6 +60,18 @@ def test_schema_view_accessors_decimal():
     assert view.decimal_precision == 10
     assert view.decimal_scale == 3
 
+    view = c_schema_view(na.decimal32(5, 2))
+    assert view.type == "decimal32"
+    assert view.decimal_bitwidth == 32
+    assert view.decimal_precision == 5
+    assert view.decimal_scale == 2
+
+    view = c_schema_view(na.decimal64(15, -2))
+    assert view.type == "decimal64"
+    assert view.decimal_bitwidth == 64
+    assert view.decimal_precision == 15
+    assert view.decimal_scale == -2
+
 
 def test_schema_view_accessors_non_nullable():
     view = c_schema_view(na.int32(nullable=False))

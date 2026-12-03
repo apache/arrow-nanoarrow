@@ -18,6 +18,7 @@
 # cython: language_level = 3
 
 
+cimport cython
 from libc.stdint cimport uintptr_t, int64_t
 from cpython.pycapsule cimport PyCapsule_GetPointer
 
@@ -139,8 +140,9 @@ cdef class CArrayStream:
 
     def release(self):
         """Explicitly call the release callback of this stream"""
-        if self.is_valid():
-            self._ptr.release(self._ptr)
+        with cython.critical_section(self):
+            if self.is_valid():
+                self._ptr.release(self._ptr)
 
     @staticmethod
     def _import_from_c_capsule(stream_capsule) -> CArrayStream:
@@ -171,16 +173,18 @@ cdef class CArrayStream:
         -------
         PyCapsule
         """
-        self._assert_valid()
-
-        if requested_schema is not None:
-            raise NotImplementedError("requested_schema")
-
         cdef:
             ArrowArrayStream* c_array_stream_out
 
-        array_stream_capsule = alloc_c_array_stream(&c_array_stream_out)
-        ArrowArrayStreamMove(self._ptr, c_array_stream_out)
+        with cython.critical_section(self):
+            self._assert_valid()
+
+            if requested_schema is not None:
+                raise NotImplementedError("requested_schema")
+
+            array_stream_capsule = alloc_c_array_stream(&c_array_stream_out)
+            ArrowArrayStreamMove(self._ptr, c_array_stream_out)
+
         return array_stream_capsule
 
     def _addr(self) -> int:
@@ -198,17 +202,21 @@ cdef class CArrayStream:
             raise RuntimeError("array stream is released")
 
     def _get_schema(self, CSchema schema):
-        self._assert_valid()
         cdef Error error = Error()
-        cdef int code = ArrowArrayStreamGetSchema(self._ptr, schema._ptr, &error.c_error)
+        cdef int code
+        with cython.critical_section(self):
+            self._assert_valid()
+            code = ArrowArrayStreamGetSchema(self._ptr, schema._ptr, &error.c_error)
         error.raise_message_not_ok("ArrowArrayStream::get_schema()", code)
 
     def _get_cached_schema(self):
-        if self._cached_schema is None:
-            self._cached_schema = CSchema.allocate()
-            self._get_schema(self._cached_schema)
+        with cython.critical_section(self):
+            if self._cached_schema is None:
+                schema = CSchema.allocate()
+                self._get_schema(schema)
+                self._cached_schema = schema
 
-        return self._cached_schema
+            return self._cached_schema
 
     def get_schema(self) -> CSchema:
         """Get the schema associated with this stream
@@ -225,16 +233,22 @@ cdef class CArrayStream:
 
         Raises StopIteration when there are no more arrays in this stream.
         """
-        self._assert_valid()
-
         # We return a reference to the same Python object for each
         # Array that is returned. This is independent of get_schema(),
         # which is guaranteed to call the C object's callback and
         # faithfully pass on the returned value.
 
         cdef Error error = Error()
-        cdef CArray array = CArray.allocate(self._get_cached_schema())
-        cdef int code = ArrowArrayStreamGetNext(self._ptr, array._ptr, &error.c_error)
+        cdef CArray array
+        cdef int code
+
+        # ArrowArrayStream callbacks are not thread-safe: serialize calls
+        # on this stream so that each array is handed to exactly one caller.
+        with cython.critical_section(self):
+            self._assert_valid()
+            array = CArray.allocate(self._get_cached_schema())
+            code = ArrowArrayStreamGetNext(self._ptr, array._ptr, &error.c_error)
+
         error.raise_message_not_ok("ArrowArrayStream::get_next()", code)
 
         if not array.is_valid():

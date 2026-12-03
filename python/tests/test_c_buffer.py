@@ -197,6 +197,41 @@ def test_c_buffer_fixed_size_binary():
     assert list(buffer) == items
 
 
+@pytest.mark.parametrize(
+    "schema,items",
+    [
+        (na.float16(), [1.0, 2.0, 3.0]),
+        (na.fixed_size_binary(2), [b"aa", b"bb", b"cc"]),
+        (na.interval_day_time(), [(1, 2), (3, 4), (5, 6)]),
+        (na.interval_month_day_nano(), [(1, 2, 3), (4, 5, 6), (7, 8, 9)]),
+        (na.decimal128(10, 0), [bytes([i]) * 16 for i in range(3)]),
+        (na.decimal256(10, 0), [bytes([i]) * 32 for i in range(3)]),
+    ],
+)
+def test_c_buffer_struct_elements_slice(schema, items):
+    view = na.c_buffer(items, schema).view()
+    assert memoryview(view).readonly
+    assert list(view) == items
+    assert list(view.elements()) == items
+    assert list(na.c_buffer([], schema).view().elements()) == []
+
+    for offset in range(len(items) + 1):
+        for length in range(len(items) - offset + 1):
+            assert (
+                list(view.elements(offset, length)) == items[offset : offset + length]
+            )
+
+    for offset, length in [(-1, 1), (0, -1), (len(items), 1)]:
+        with pytest.raises(IndexError, match="do not describe a valid slice"):
+            view.elements(offset, length)
+
+    # The iterator must keep the underlying buffer alive after the view is deleted.
+    iterator = view.elements(1, 2)
+    assert next(iterator) == items[1]
+    del view
+    assert list(iterator) == items[2:]
+
+
 def test_c_buffer_builder():
     builder = CBufferBuilder()
     assert builder.size_bytes == 0
@@ -220,6 +255,29 @@ def test_c_buffer_builder():
 
     with pytest.raises(IndexError):
         builder.advance(114)
+
+
+def test_c_buffer_buffer_protocol_release():
+    import platform
+
+    buffer = na.c_buffer([1, 2, 3], na.int64())
+
+    with memoryview(buffer) as mv:
+        assert mv.obj is buffer
+        assert buffer._get_buffer_count == 1
+
+        with pytest.raises(
+            RuntimeError,
+            match=r"CBuffer already open \(1 references\)",
+        ):
+            buffer.view()
+
+    if platform.python_implementation() == "PyPy":
+        pytest.skip("memoryview() release is not guaranteed on PyPy")
+
+    # Releasing the memoryview releases the CBuffer, which can then be consumed
+    assert buffer._get_buffer_count == 0
+    assert list(buffer.view()) == [1, 2, 3]
 
 
 def test_c_buffer_builder_buffer_protocol():
@@ -317,6 +375,20 @@ def test_c_buffer_from_decimal256_iterable():
     assert buffer.element_size_bits == 256
     assert buffer.itemsize == 32
     assert list(buffer) == [bytes64[0:32], bytes64[32:64]]
+
+
+def test_c_buffer_from_decimal32_decimal64_iterable():
+    buffer = na.c_buffer([1, -2, 3], na.decimal32(5, 2))
+    assert buffer.element_size_bits == 32
+    assert buffer.itemsize == 4
+    assert buffer.format == "i"
+    assert list(buffer) == [1, -2, 3]
+
+    buffer = na.c_buffer([1, -2, 3], na.decimal64(15, 2))
+    assert buffer.element_size_bits == 64
+    assert buffer.itemsize == 8
+    assert buffer.format == "q"
+    assert list(buffer) == [1, -2, 3]
 
 
 def test_c_buffer_bitmap_from_iterable():
