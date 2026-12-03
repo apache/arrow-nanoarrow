@@ -338,6 +338,26 @@ def test_iterator_list():
     ]
 
 
+@pytest.mark.parametrize("array_class", ["ListViewArray", "LargeListViewArray"])
+def test_iterator_list_view(array_class):
+    pa = pytest.importorskip("pyarrow", minversion="16.0.0")
+    values = pa.array([0, 1, None, 3, 4, 5]).slice(1)
+    array = getattr(pa, array_class).from_arrays(
+        [3, 0, 1, 0, 3],
+        [2, 3, 2, 0, 1],
+        values,
+        mask=pa.array([False, False, False, False, True]),
+    )
+
+    expected = [[4, 5], [1, None, 3], [None, 3], [], None]
+    assert list(iter_py(array)) == expected
+    assert list(iter_py(array.slice(1, 2))) == expected[1:3]
+    assert list(iter_py(pa.array([], type=array.type))) == []
+
+    nested = pa.ListArray.from_arrays([1, 3, 4], array.slice(1))
+    assert list(iter_py(nested)) == [expected[2:4], expected[4:]]
+
+
 @pytest.mark.parametrize("list_type", ["list_", "large_list"])
 def test_iterator_empty_list(list_type):
     pa = pytest.importorskip("pyarrow")
