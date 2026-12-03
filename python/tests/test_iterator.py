@@ -163,6 +163,8 @@ def test_iterator_nullable_binary(arrow_type):
     [
         ("binary", (2,), [b"aa", b"bb", b"cc", b"dd"]),
         ("float16", (), [1.0, 2.0, 3.0, 4.0]),
+        ("decimal32", (5, 2), [decimal.Decimal(i) for i in range(1, 5)]),
+        ("decimal64", (10, 2), [decimal.Decimal(i) for i in range(1, 5)]),
         ("decimal128", (10, 2), [decimal.Decimal(i) for i in range(1, 5)]),
         ("decimal256", (10, 2), [decimal.Decimal(i) for i in range(1, 5)]),
         ("month_day_nano_interval", (), [(i, i + 1, i + 2) for i in range(4)]),
@@ -339,6 +341,20 @@ def test_iterator_struct():
     ]
 
 
+@pytest.mark.parametrize("child_type", ["bool", "nullable_fixed_size_list"])
+@pytest.mark.parametrize("offset", [0, 1, 8])
+def test_iterator_empty_struct_with_bitmap_child(child_type, offset):
+    pa = pytest.importorskip("pyarrow")
+    if child_type == "bool":
+        child = pa.array([True, False] * 5)
+    else:
+        child = pa.array([[1, 2], None] * 5, type=pa.list_(pa.int64(), 2))
+
+    array = pa.StructArray.from_arrays([child], names=["value"]).slice(offset, 0)
+    assert list(iter_py(array)) == []
+    assert list(iter_tuples(array)) == []
+
+
 def test_iterator_nullable_struct():
     array = na.c_array_from_buffers(
         na.struct({"col1": na.int32(), "col2": na.bool_()}),
@@ -388,6 +404,26 @@ def test_iterator_list():
         [7, 8, None],
         [0],
     ]
+
+
+@pytest.mark.parametrize("array_class", ["ListViewArray", "LargeListViewArray"])
+def test_iterator_list_view(array_class):
+    pa = pytest.importorskip("pyarrow", minversion="16.0.0")
+    values = pa.array([0, 1, None, 3, 4, 5]).slice(1)
+    array = getattr(pa, array_class).from_arrays(
+        [3, 0, 1, 0, 3],
+        [2, 3, 2, 0, 1],
+        values,
+        mask=pa.array([False, False, False, False, True]),
+    )
+
+    expected = [[4, 5], [1, None, 3], [None, 3], [], None]
+    assert list(iter_py(array)) == expected
+    assert list(iter_py(array.slice(1, 2))) == expected[1:3]
+    assert list(iter_py(pa.array([], type=array.type))) == []
+
+    nested = pa.ListArray.from_arrays([1, 3, 4], array.slice(1))
+    assert list(iter_py(nested)) == [expected[2:4], expected[4:]]
 
 
 @pytest.mark.parametrize("list_type", ["list_", "large_list"])
@@ -547,8 +583,17 @@ def test_iterator_decimal():
     with decimal.localcontext(decimal.Context(prec=1)):
         assert list(iter_py(array)) == items
 
+    array = pa.array(items, pa.decimal64(11, 4))
+    assert list(iter_py(array)) == items
 
-@pytest.mark.parametrize("bitwidth,precision", [(128, 38), (256, 76)])
+    small_items = [decimal.Decimal("12.345"), None, decimal.Decimal("-12.345")]
+    array = pa.array(small_items, pa.decimal32(5, 3))
+    assert list(iter_py(array)) == small_items
+
+
+@pytest.mark.parametrize(
+    "bitwidth,precision", [(32, 9), (64, 18), (128, 38), (256, 76)]
+)
 @pytest.mark.parametrize("scale", [-2, 0, 2, None])
 def test_iterator_decimal_precision(bitwidth, precision, scale):
     pa = pytest.importorskip("pyarrow")

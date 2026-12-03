@@ -24,6 +24,8 @@ DATE32: CArrowType
 DATE64: CArrowType
 DECIMAL128: CArrowType
 DECIMAL256: CArrowType
+DECIMAL32: CArrowType
+DECIMAL64: CArrowType
 DENSE_UNION: CArrowType
 DICTIONARY: CArrowType
 DOUBLE: CArrowType
@@ -42,8 +44,10 @@ INTERVAL_MONTHS: CArrowType
 INTERVAL_MONTH_DAY_NANO: CArrowType
 LARGE_BINARY: CArrowType
 LARGE_LIST: CArrowType
+LARGE_LIST_VIEW: CArrowType
 LARGE_STRING: CArrowType
 LIST: CArrowType
+LIST_VIEW: CArrowType
 MAP: CArrowType
 NA: CArrowType
 RUN_END_ENCODED: CArrowType
@@ -112,6 +116,10 @@ class CArrowType(IntEnum):
     RUN_END_ENCODED = 39
     BINARY_VIEW = 40
     STRING_VIEW = 41
+    DECIMAL32 = 42
+    DECIMAL64 = 43
+    LIST_VIEW = 44
+    LARGE_LIST_VIEW = 45
 
 def has_time_unit(type_id):
     """Check if type_id represents a type with a time_unit parameter"""
