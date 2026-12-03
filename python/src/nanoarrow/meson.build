@@ -66,6 +66,10 @@ cython_args = [
     meson.current_source_dir(),
     '--include-dir',
     meson.current_build_dir(),
+    # Module-level state, and objects the README lists as safe to share between
+    # threads, are guarded with cython.pymutex or cython.critical_section; see
+    # tests/test_threading.py.
+    '-Xfreethreading_compatible=True',
 ]
 if get_option('debug')
     cython_args += ['--gdb']

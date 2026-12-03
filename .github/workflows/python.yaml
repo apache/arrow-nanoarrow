@@ -46,6 +46,7 @@ jobs:
           - '3.13'
           - '3.14'
           - '3.15'
+          - '3.15t'
 
     steps:
       - uses: actions/checkout@v7
@@ -68,6 +69,12 @@ jobs:
           fi
           popd
           pip list
+
+      - name: Check that the GIL is not re-enabled in any of nanoarrow's modules
+        if: ${{ endsWith(matrix.python-version, 't') }}
+        run: |
+          # None of nanoarrow's modules should re-enable the GIL
+          python -c "import sys, pkgutil, importlib, nanoarrow; [importlib.import_module(m.name) for m in pkgutil.iter_modules(nanoarrow.__path__, 'nanoarrow.')]; assert not sys._is_gil_enabled()"
 
       - name: Run tests
         run: |

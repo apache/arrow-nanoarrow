@@ -17,6 +17,7 @@
 
 # cython: language_level = 3
 
+cimport cython
 from libc.stdint cimport uint8_t, int64_t
 from libc.string cimport memcpy
 from cpython.pycapsule cimport PyCapsule_New, PyCapsule_GetPointer, PyCapsule_IsValid
@@ -288,6 +289,7 @@ cdef object alloc_c_array_view(ArrowArrayView** c_array_view):
 
 # Provide a way to validate that we release all references we create
 cdef int64_t pyobject_buffer_count = 0
+cdef cython.pymutex _pyobject_buffer_count_lock
 
 def get_pyobject_buffer_count():
     """Get the current borrowed ArrowBuffer count
@@ -297,16 +299,18 @@ def get_pyobject_buffer_count():
     used to test shallow copy behaviour for leaked PyObject references.
     """
     global pyobject_buffer_count
-    return pyobject_buffer_count
+    with _pyobject_buffer_count_lock:
+        return pyobject_buffer_count
 
 
 cdef void c_deallocate_pyobject_buffer(ArrowBufferAllocator* allocator, uint8_t* ptr, int64_t size) noexcept with gil:
-    """ArrowBufferDeallocatorCallback for an ArrowBuffer borrwed from a PyObject
+    """ArrowBufferDeallocatorCallback for an ArrowBuffer borrowed from a PyObject
     """
     Py_DECREF(<object>allocator.private_data)
 
     global pyobject_buffer_count
-    pyobject_buffer_count -= 1
+    with _pyobject_buffer_count_lock:
+        pyobject_buffer_count -= 1
 
 
 cdef void c_pyobject_buffer(object base, const void* buf, int64_t size_bytes, ArrowBuffer* out):
@@ -327,7 +331,8 @@ cdef void c_pyobject_buffer(object base, const void* buf, int64_t size_bytes, Ar
     Py_INCREF(base)
 
     global pyobject_buffer_count
-    pyobject_buffer_count += 1
+    with _pyobject_buffer_count_lock:
+        pyobject_buffer_count += 1
 
 
 cdef void c_array_shallow_copy(object base, const ArrowArray* src, ArrowArray* dst):

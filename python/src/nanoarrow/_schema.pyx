@@ -170,13 +170,14 @@ cdef class SchemaMetadata:
         """Create an empty SchemaMetadata with no keys or values"""
         return SchemaMetadata(None, 0)
 
-    cdef _init_reader(self):
-        cdef int code = ArrowMetadataReaderInit(&self._reader, self._metadata)
-        Error.raise_error_not_ok("ArrowMetadataReaderInit()", code)
+    # Each method below uses its own ArrowMetadataReader rather than one stored
+    # on self, so that nested or concurrent iterations don't share a position.
 
     def __len__(self):
-        self._init_reader()
-        return self._reader.remaining_keys
+        cdef ArrowMetadataReader reader
+        cdef int code = ArrowMetadataReaderInit(&reader, self._metadata)
+        Error.raise_error_not_ok("ArrowMetadataReaderInit()", code)
+        return reader.remaining_keys
 
     def __contains__(self, item):
         for key, _ in self.items():
@@ -224,12 +225,13 @@ cdef class SchemaMetadata:
         """Iterate over key/value pairs
 
         The result may contain duplicate keys if they exist in the metadata."""
+        cdef ArrowMetadataReader reader
         cdef ArrowStringView key
         cdef ArrowStringView value
-        cdef int code
-        self._init_reader()
-        while self._reader.remaining_keys > 0:
-            code = ArrowMetadataReaderRead(&self._reader, &key, &value)
+        cdef int code = ArrowMetadataReaderInit(&reader, self._metadata)
+        Error.raise_error_not_ok("ArrowMetadataReaderInit()", code)
+        while reader.remaining_keys > 0:
+            code = ArrowMetadataReaderRead(&reader, &key, &value)
             Error.raise_error_not_ok("ArrowMetadataReaderRead()", code)
             key_obj = PyBytes_FromStringAndSize(key.data, key.size_bytes)
             value_obj = PyBytes_FromStringAndSize(value.data, value.size_bytes)

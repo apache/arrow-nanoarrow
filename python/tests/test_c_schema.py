@@ -134,6 +134,15 @@ def test_c_schema_metadata():
     assert view.extension_metadata == b"some_metadata"
 
 
+def test_c_schema_metadata_nested_iteration():
+    meta = {b"key1": b"value1", b"key2": b"value2", b"key3": b"value3"}
+    metadata = na.c_schema(na.int32()).modify(metadata=meta).metadata
+
+    # Looking up a key while iterating starts a second pass over the same
+    # SchemaMetadata, which must not disturb the first one
+    assert [(key, metadata[key]) for key in metadata] == list(meta.items())
+
+
 def test_c_schema_equals():
     int32 = na.c_schema(na.int32())
     struct = na.c_schema(na.struct({"col1": na.int32()}))
