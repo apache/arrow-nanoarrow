@@ -85,15 +85,28 @@ exclude_patterns = ["README_generated.rst"]
 #
 html_theme = "pydata_sphinx_theme"
 
+# Keep the navbar title short so the version switcher does not overlap the
+# navigation links at medium viewport widths
+html_title = f"nanoarrow {get_version()}"
+
 html_theme_options = {
     "show_toc_level": 2,
     "use_edit_page_button": True,
     "external_links": [],
+    "icon_links": [
+        {
+            "name": "GitHub",
+            "url": "https://github.com/apache/arrow-nanoarrow",
+            "icon": "fa-brands fa-square-github",
+        },
+    ],
     "switcher": {
         "json_url": "https://arrow.apache.org/nanoarrow/switcher.json",
         "version_match": get_version(),
     },
-    "navbar_start": ["navbar-logo", "version-switcher"],
+    "navbar_start": ["navbar-logo"],
+    "navbar_align": "left",
+    "navbar_end": ["version-switcher", "theme-switcher", "navbar-icon-links"],
     "navigation_with_keys": False,
 }
 
