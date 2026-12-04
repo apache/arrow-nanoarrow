@@ -59,3 +59,16 @@ Release libraries where available. Consumers do not need to create a
 prefix in `CMAKE_PREFIX_PATH`. The `nanoarrow_FLATCCRT_LIBRARY` and
 `nanoarrow_FLATCCRT_LIBRARY_DEBUG` cache variables can also select explicit
 runtime library paths.
+
+If IPC was built with Zstandard or LZ4 support, package discovery also resolves
+those codec dependencies. Install their development packages alongside nanoarrow;
+use `CMAKE_PREFIX_PATH` when they are in a separate prefix. LZ4 can be discovered
+through its CMake config package or through pkg-config (`liblz4`).
+
+Meson installations provide pkg-config metadata, which CMake consumers can use:
+
+```cmake
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(NANOARROW_IPC REQUIRED IMPORTED_TARGET nanoarrow nanoarrow-ipc)
+target_link_libraries(my_app PRIVATE PkgConfig::NANOARROW_IPC)
+```

@@ -28,6 +28,12 @@ on:
       - 'CMakeLists.txt'
       - 'cmake/**'
       - 'ci/scripts/test_cmake_package.py'
+      - 'examples/cmake-scenarios/**'
+      - 'examples/cmake-flatcc/fixture/**'
+      - 'meson.build'
+      - 'meson_options.txt'
+      - 'subprojects/flatcc.wrap'
+      - 'subprojects/packagefiles/flatcc/**'
       - '.github/workflows/build-and-test-ipc.yaml'
       - 'src/nanoarrow/**'
 
@@ -46,8 +52,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
+      - name: Install codec and Meson dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libzstd-dev liblz4-dev zlib1g-dev pkg-config ninja-build
+          python -m pip install meson==1.6.0
       - name: Test CMake package exports
-        run: python ci/scripts/test_cmake_package.py --build-dir build/package-tests
+        run: python ci/scripts/test_cmake_package.py --build-dir build/package-tests ${{ runner.os == 'Linux' && '--with-codecs --with-meson' || '' }}
 
   test-c-ipc:
 
