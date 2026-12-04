@@ -188,6 +188,15 @@ of one type ("string") and document that in our interface; for functions that
 operate on more than one type of array you will need to accept an `ArrowSchema`
 and inspect it (e.g., using nanoarrow's helper functions).
 
+The same pair of structures can also describe a record batch. For an
+`arrow::Int32Array`, the `ArrowSchema` describes an `int32` type and the
+`ArrowArray` holds that array's buffers. For an `arrow::RecordBatch` with a
+single `int32` column named `id`, the top-level schema describes a struct and
+has one child schema for `id`. The top-level array has one child array with
+the column's buffers and a length equal to the number of rows in the batch.
+These are the layouts used by `arrow::ExportArray` and
+`arrow::ExportRecordBatch` in the [Arrow C++ C Data Interface](https://arrow.apache.org/docs/cpp/api/c_abi.html).
+
 Second, let's discuss error handling. You may have noticed in the function definitions
 above that we return `int`, which is an errno-compatible error code or `0` to
 indicate success. Functions in nanoarrow that need to communicate more detailed
