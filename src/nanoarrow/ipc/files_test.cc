@@ -309,6 +309,15 @@ class TestFile {
       GTEST_SKIP() << "Arrow C++ can't swap the endianness of run-end encoded arrays";
     }
 
+    // Arrow C++ also cannot swap view arrays. Keep checking nanoarrow's read and
+    // write above, but skip the comparison until Arrow C++ supports this conversion.
+    if (ArrowIpcSystemEndianness() == NANOARROW_IPC_ENDIANNESS_BIG &&
+        maybe_table_arrow.status().IsNotImplemented() &&
+        (maybe_table_arrow.status().message() == "Swapping endianness of binary_view" ||
+         maybe_table_arrow.status().message() == "Swapping endianness of string_view")) {
+      GTEST_SKIP() << "Arrow C++ can't swap the endianness of binary/string view arrays";
+    }
+
     {
       SCOPED_TRACE("Read the same file with Arrow C++");
       FAIL_RESULT_NOT_OK(maybe_table_arrow);
