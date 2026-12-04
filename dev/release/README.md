@@ -451,7 +451,7 @@ Finally, update `switcher.json` with entries pointing `/latest/` and `/0.10.0/` 
         "url": "https://arrow.apache.org/nanoarrow/main/"
     },
     {
-        "version": "0.10.0",
+        "version": "latest",
         "url": "https://arrow.apache.org/nanoarrow/latest/"
     },
     {
