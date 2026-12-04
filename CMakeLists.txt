@@ -16,7 +16,7 @@
 # under the License.
 
 message(STATUS "Building using CMake version: ${CMAKE_VERSION}")
-cmake_minimum_required(VERSION 3.14)
+cmake_minimum_required(VERSION 3.18)
 
 set(NANOARROW_VERSION "0.10.0-SNAPSHOT")
 string(REGEX MATCH "^[0-9]+\\.[0-9]+\\.[0-9]+" NANOARROW_BASE_VERSION
@@ -37,7 +37,7 @@ option(NANOARROW_IPC "Build IPC extension" OFF)
 option(NANOARROW_FLATCC_ROOT_DIR "Root directory for flatcc include and lib directories"
        OFF)
 option(NANOARROW_FLATCC_INCLUDE_DIR "Include directory for flatcc includes" OFF)
-option(NANOARROW_FLATCC_LIB_DIR "Library directory that contains libflatccrt.a" OFF)
+option(NANOARROW_FLATCC_LIB_DIR "Library directory that contains the flatcc runtime" OFF)
 option(NANOARROW_IPC_WITH_ZSTD "Build nanoarrow with ZSTD compression support built in"
        OFF)
 option(NANOARROW_IPC_WITH_LZ4 "Build nanoarrow with LZ4 compression support built in" OFF)
@@ -95,8 +95,8 @@ if(NANOARROW_CODE_COVERAGE)
 endif()
 
 # Avoids a warning about timestamps on downloaded files (prefer new policy
-# if available))
-if(${CMAKE_VERSION} VERSION_GREATER_EQUAL "3.23")
+# if available).
+if(POLICY CMP0135)
   cmake_policy(SET CMP0135 NEW)
 endif()
 
@@ -219,25 +219,45 @@ if(NANOARROW_IPC)
     add_library(nanoarrow::flatccrt ALIAS flatccrt)
 
   elseif(NOT NANOARROW_FLATCC_ROOT_DIR)
-    add_library(nanoarrow::flatccrt STATIC IMPORTED)
+    # Prefer a static flatccrt but fall back to a shared one
+    find_library(NANOARROW_FLATCC_LIBRARY
+                 NAMES "${CMAKE_STATIC_LIBRARY_PREFIX}flatccrt${CMAKE_STATIC_LIBRARY_SUFFIX}"
+                       flatccrt
+                 PATHS "${NANOARROW_FLATCC_LIB_DIR}"
+                 NO_DEFAULT_PATH REQUIRED)
+    add_library(nanoarrow::flatccrt UNKNOWN IMPORTED)
     set_target_properties(nanoarrow::flatccrt
-                          PROPERTIES IMPORTED_LOCATION
-                                     "${NANOARROW_FLATCC_LIB_DIR}/${CMAKE_STATIC_LIBRARY_PREFIX}flatccrt${CMAKE_STATIC_LIBRARY_SUFFIX}"
+                          PROPERTIES IMPORTED_LOCATION "${NANOARROW_FLATCC_LIBRARY}"
                                      INTERFACE_INCLUDE_DIRECTORIES
                                      "${NANOARROW_FLATCC_INCLUDE_DIR}")
 
   elseif(NOT NANOARROW_FLATCC_INCLUDE_DIR)
     set(NANOARROW_FLATCC_INCLUDE_DIR "${NANOARROW_FLATCC_ROOT_DIR}/include")
-    add_library(nanoarrow::flatccrt STATIC IMPORTED)
+    # Prefer a static flatccrt but fall back to a shared one
+    find_library(NANOARROW_FLATCC_LIBRARY
+                 NAMES "${CMAKE_STATIC_LIBRARY_PREFIX}flatccrt${CMAKE_STATIC_LIBRARY_SUFFIX}"
+                       flatccrt
+                 PATHS "${NANOARROW_FLATCC_ROOT_DIR}/lib"
+                 NO_DEFAULT_PATH REQUIRED)
+    find_library(NANOARROW_FLATCC_LIBRARY_DEBUG
+                 NAMES "${CMAKE_STATIC_LIBRARY_PREFIX}flatccrt_d${CMAKE_STATIC_LIBRARY_SUFFIX}"
+                       flatccrt_d
+                       "${CMAKE_STATIC_LIBRARY_PREFIX}flatccrt${CMAKE_STATIC_LIBRARY_SUFFIX}"
+                       flatccrt
+                 PATHS "${NANOARROW_FLATCC_ROOT_DIR}/debug/lib"
+                 NO_DEFAULT_PATH)
+    add_library(nanoarrow::flatccrt UNKNOWN IMPORTED)
     set_target_properties(nanoarrow::flatccrt
-                          PROPERTIES IMPORTED_LOCATION
-                                     "${NANOARROW_FLATCC_ROOT_DIR}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}flatccrt${CMAKE_STATIC_LIBRARY_SUFFIX}"
-                                     IMPORTED_LOCATION_DEBUG
-                                     "${NANOARROW_FLATCC_ROOT_DIR}/debug/lib/${CMAKE_STATIC_LIBRARY_PREFIX}flatccrt_d${CMAKE_STATIC_LIBRARY_SUFFIX}"
+                          PROPERTIES IMPORTED_LOCATION "${NANOARROW_FLATCC_LIBRARY}"
                                      IMPORTED_LOCATION_RELEASE
-                                     "${NANOARROW_FLATCC_ROOT_DIR}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}flatccrt${CMAKE_STATIC_LIBRARY_SUFFIX}"
+                                     "${NANOARROW_FLATCC_LIBRARY}"
                                      INTERFACE_INCLUDE_DIRECTORIES
                                      "${NANOARROW_FLATCC_INCLUDE_DIR}")
+    if(NANOARROW_FLATCC_LIBRARY_DEBUG)
+      set_target_properties(nanoarrow::flatccrt
+                            PROPERTIES IMPORTED_LOCATION_DEBUG
+                                       "${NANOARROW_FLATCC_LIBRARY_DEBUG}")
+    endif()
   endif()
 
   get_target_property(NANOARROW_FLATCC_EXTERNAL nanoarrow::flatccrt IMPORTED)

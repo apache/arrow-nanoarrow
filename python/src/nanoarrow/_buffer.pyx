@@ -17,6 +17,7 @@
 
 # cython: language_level = 3
 
+cimport cython
 from libc.stdint cimport uintptr_t, int8_t, uint8_t, uint16_t, int64_t
 from libc.string cimport memcpy
 from libc.stdio cimport snprintf
@@ -351,7 +352,8 @@ cdef class CBufferView:
         return iter(memoryview(self)[offset:(offset + length)])
 
     def _iter_struct(self, int64_t offset, int64_t length):
-        for value in iter_unpack(self.format, self):
+        view = memoryview(self)[offset:(offset + length)]
+        for value in iter_unpack(self.format, view):
             if len(value) == 1:
                 yield value[0]
             else:
@@ -481,6 +483,9 @@ cdef class CBufferView:
     def _iter_bitmap(self, int64_t offset, int64_t length):
         cdef uint8_t item
         cdef int64_t i
+
+        if length == 0:
+            return
 
         if offset % 8 == 0:
             first_byte = offset // 8
@@ -614,8 +619,8 @@ cdef class CBuffer:
     cdef _assert_buffer_count_zero(self):
         if self._get_buffer_count != 0:
             raise RuntimeError(
-                f"CBuffer already open ({self._get_buffer_count} ",
-                f"references, {self._writable_get_buffer_count} writable)")
+                f"CBuffer already open ({self._get_buffer_count} references)"
+            )
 
     cdef _populate_view(self):
         self._assert_valid()
@@ -637,13 +642,14 @@ cdef class CBuffer:
         (whereas the CBuffer is primarily used to wrap an existing object in
         a way that it can be used to build a :class:`CArray`).
         """
-        self._assert_valid()
-        self._assert_buffer_count_zero()
         cdef ArrowBuffer* new_ptr
-        self._view._base = _utils.alloc_c_buffer(&new_ptr)
-        ArrowBufferMove(self._ptr, new_ptr)
-        self._ptr = NULL
-        return self._view
+        with cython.critical_section(self):
+            self._assert_valid()
+            self._assert_buffer_count_zero()
+            self._view._base = _utils.alloc_c_buffer(&new_ptr)
+            ArrowBufferMove(self._ptr, new_ptr)
+            self._ptr = NULL
+            return self._view
 
     @staticmethod
     def empty():
@@ -721,28 +727,30 @@ cdef class CBuffer:
         return out
 
     def _set_format(self, str format):
-        self._assert_buffer_count_zero()
-
         element_size_bytes, data_type = _types.from_format(format)
-        self._data_type = data_type
-        self._element_size_bits = element_size_bytes * 8
         format_bytes = format.encode("UTF-8")
-        snprintf(self._format, sizeof(self._format), "%s", <const char*>format_bytes)
-        self._populate_view()
+
+        with cython.critical_section(self):
+            self._assert_buffer_count_zero()
+            self._data_type = data_type
+            self._element_size_bits = element_size_bytes * 8
+            snprintf(self._format, sizeof(self._format), "%s", <const char*>format_bytes)
+            self._populate_view()
+
         return self
 
     def _set_data_type(self, ArrowType type_id, int element_size_bits=0):
-        self._assert_buffer_count_zero()
+        with cython.critical_section(self):
+            self._assert_buffer_count_zero()
+            self._element_size_bits = _types.to_format(
+                type_id,
+                element_size_bits,
+                sizeof(self._format),
+                self._format
+            )
+            self._data_type = type_id
+            self._populate_view()
 
-        self._element_size_bits = _types.to_format(
-            type_id,
-            element_size_bits,
-            sizeof(self._format),
-            self._format
-        )
-        self._data_type = type_id
-
-        self._populate_view()
         return self
 
     def _addr(self):
@@ -751,7 +759,8 @@ cdef class CBuffer:
 
     @property
     def _get_buffer_count(self):
-        return self._get_buffer_count
+        with cython.critical_section(self):
+            return self._get_buffer_count
 
     @property
     def size_bytes(self):
@@ -814,16 +823,24 @@ cdef class CBuffer:
         return self._view.elements(offset, length)
 
     def __getbuffer__(self, Py_buffer* buffer, int flags):
-        self._assert_valid()
-        self._view._do_getbuffer(buffer, flags)
-        self._get_buffer_count += 1
+        with cython.critical_section(self):
+            self._assert_valid()
+            self._view._do_getbuffer(buffer, flags)
+            # _do_getbuffer() sets buffer.obj to the CBufferView; point it back
+            # at this CBuffer so that releasing the buffer calls our
+            # __releasebuffer__ and decrements the count.
+            buffer.obj = self
+            self._get_buffer_count += 1
 
     def __releasebuffer__(self, Py_buffer* buffer):
-        if self._get_buffer_count <= 0:
-            raise RuntimeError("CBuffer buffer reference count underflow (releasebuffer)")
+        with cython.critical_section(self):
+            if self._get_buffer_count <= 0:
+                raise RuntimeError(
+                    "CBuffer buffer reference count underflow (releasebuffer)"
+                )
 
-        self._view._do_releasebuffer(buffer)
-        self._get_buffer_count -= 1
+            self._view._do_releasebuffer(buffer)
+            self._get_buffer_count -= 1
 
     def __repr__(self):
         class_label = _repr_utils.make_class_label(self, module="nanoarrow.c_buffer")

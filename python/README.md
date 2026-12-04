@@ -414,6 +414,40 @@ na.ArrayStream(reader).read_all()
 
 
 
+## Thread safety
+
+nanoarrow supports free-threaded builds of Python (e.g., `python3.14t`):
+importing it doesn't re-enable the GIL. The following objects can be shared
+between threads:
+
+- **Arrays** (`nanoarrow.Array`, `CArray`): any number of threads can read the
+  same array at once, for example by converting it with `to_pylist()` or
+  `iter_py()`, slicing it, or exporting it to another library.
+- **Array streams** (`CArrayStream`): several threads can consume the same
+  stream, and each array goes to exactly one thread. This applies to streams
+  that nanoarrow creates from arrays in memory. Arrays are taken from the
+  stream one at a time; for parallelism, do the work on each array in the
+  thread that receives it. Consume a stream that reads Arrow IPC data (e.g.,
+  from `nanoarrow.ipc.InputStream`) from one thread, and do the same for a
+  stream from another library unless that library documents it as thread-safe.
+- **Buffers** (`CBuffer`): several threads can export the same buffer at once,
+  for example with `memoryview()` or `numpy.asarray()`.
+- **Schemas** (`nanoarrow.Schema`, `CSchema`), including their metadata: any
+  number of threads can read the same schema at once.
+
+Builders (`CArrayBuilder`, `CBufferBuilder` and `CSchemaBuilder`) are **not**
+thread-safe: use each builder from one thread at a time, or guard it with your
+own lock (e.g., `threading.Lock`). Functions such as `na.c_array()` and
+`na.c_buffer()` create a new builder for every call, so calling them from
+several threads at once is safe.
+
+Other low-level objects, such as `CArrayView`, should also be used from one
+thread at a time.
+
+If you run into a crash, incorrect result or other problem when using
+nanoarrow from several threads, please
+[open an issue](https://github.com/apache/arrow-nanoarrow/issues).
+
 ## Development
 
 Python bindings for nanoarrow are managed with [setuptools](https://setuptools.pypa.io/en/latest/index.html).
@@ -431,10 +465,25 @@ Tests use [pytest](https://docs.pytest.org/):
 
 ```shell
 # Install dependencies
-pip install -e ".[test]"
+pip install -U pip
+pip install -e . --group test
 
 # Run tests
 pytest -vvx
 ```
+
+CI regenerates the Cython stubs on Python 3.13 and checks that the generated
+files match the checked-in stubs. The generator includes signatures and
+annotations exposed by the compiled extensions. To regenerate locally, run
+these commands with Python 3.13 from the `python` directory:
+
+```shell
+pip install -r requirements-stubs.txt 'meson>=1.3.0' meson-python
+pip install --no-build-isolation .
+bash generate_type_stubs.sh
+```
+
+The script replaces the generated files after generation and formatting
+succeed. Review the diff before committing it.
 
 CMake is currently required to ensure that the vendored copy of nanoarrow in the Python package stays in sync with the nanoarrow sources in the working tree.

@@ -15,6 +15,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
+#include <cmath>
 #include <cstring>
 #include <string>
 
@@ -266,11 +267,14 @@ TEST(DecimalTest, Decimal32Test) {
 
 #if defined(NANOARROW_BUILD_TESTS_WITH_ARROW) && ARROW_VERSION_MAJOR >= 18
   auto dec_pos = *Decimal32::FromString("12.345");
-  uint8_t bytes_pos[4];
+  // ArrowDecimalSetBytes() accepts buffers for all decimal widths. Allocate enough
+  // space for either branch so bounds-checking compilers do not diagnose the
+  // unreachable Decimal64 copy below.
+  uint8_t bytes_pos[sizeof(uint64_t)] = {};
   dec_pos.ToBytes(bytes_pos);
 
   auto dec_neg = *Decimal32::FromString("-34.567");
-  uint8_t bytes_neg[4];
+  uint8_t bytes_neg[sizeof(uint64_t)] = {};
   dec_neg.ToBytes(bytes_neg);
 #endif
 
@@ -278,24 +282,18 @@ TEST(DecimalTest, Decimal32Test) {
   EXPECT_EQ(ArrowDecimalGetIntUnsafe(&decimal), 12345);
   EXPECT_EQ(ArrowDecimalSign(&decimal), 1);
 #if defined(NANOARROW_BUILD_TESTS_WITH_ARROW) && ARROW_VERSION_MAJOR >= 18
-  EXPECT_EQ(memcmp(decimal.words, bytes_pos, sizeof(bytes_pos)), 0);
-  ASSERT_EQ(decimal.n_words, 0);
-  // This duplicative assert suppresses array-bounds warnings with release builds
-  assert(decimal.n_words == 0);
+  EXPECT_EQ(memcmp(decimal.words, bytes_pos, sizeof(int32_t)), 0);
   ArrowDecimalSetBytes(&decimal, bytes_pos);
-  EXPECT_EQ(memcmp(decimal.words, bytes_pos, sizeof(bytes_pos)), 0);
+  EXPECT_EQ(memcmp(decimal.words, bytes_pos, sizeof(int32_t)), 0);
 #endif
 
   ArrowDecimalSetInt(&decimal, -34567);
   EXPECT_EQ(ArrowDecimalGetIntUnsafe(&decimal), -34567);
   EXPECT_EQ(ArrowDecimalSign(&decimal), -1);
 #if defined(NANOARROW_BUILD_TESTS_WITH_ARROW) && ARROW_VERSION_MAJOR >= 18
-  EXPECT_EQ(memcmp(decimal.words, bytes_neg, sizeof(bytes_neg)), 0);
-  ASSERT_EQ(decimal.n_words, 0);
-  // This duplicative assert suppresses array-bounds warnings with release builds
-  assert(decimal.n_words == 0);
+  EXPECT_EQ(memcmp(decimal.words, bytes_neg, sizeof(int32_t)), 0);
   ArrowDecimalSetBytes(&decimal, bytes_neg);
-  EXPECT_EQ(memcmp(decimal.words, bytes_neg, sizeof(bytes_neg)), 0);
+  EXPECT_EQ(memcmp(decimal.words, bytes_neg, sizeof(int32_t)), 0);
 #endif
 }
 
@@ -756,6 +754,28 @@ TEST(HalfFloatTest, FloatAndHalfFloatRoundTrip) {
     EXPECT_EQ(bits, cases_bits[i]);
     float floats = ArrowHalfFloatToFloat(bits);
     EXPECT_FLOAT_EQ(floats, cases_float[i]);
+  }
+}
+
+TEST(HalfFloatTest, FloatAndHalfFloatSubnormals) {
+  // Include signed zeros and the smallest normals at the subnormal boundaries.
+  for (uint16_t bits = 0; bits <= 0x400; bits++) {
+    SCOPED_TRACE(bits);
+    float expected = std::ldexp(static_cast<float>(bits), -24);
+    EXPECT_EQ(ArrowHalfFloatToFloat(bits), expected);
+    EXPECT_EQ(ArrowHalfFloatToFloat(bits | 0x8000), -expected);
+    EXPECT_EQ(ArrowFloatToHalfFloat(expected), bits);
+    EXPECT_EQ(ArrowFloatToHalfFloat(-expected), bits | 0x8000);
+  }
+
+  EXPECT_FALSE(std::signbit(ArrowHalfFloatToFloat(0x0000)));
+  EXPECT_TRUE(std::signbit(ArrowHalfFloatToFloat(0x8000)));
+
+  float underflow[] = {std::ldexp(1.0f, -25), std::ldexp(1.0f, -126),
+                       std::ldexp(1.5f, -127)};
+  for (float value : underflow) {
+    EXPECT_EQ(ArrowFloatToHalfFloat(value), 0x0000);
+    EXPECT_EQ(ArrowFloatToHalfFloat(-value), 0x8000);
   }
 }
 

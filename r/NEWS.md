@@ -17,6 +17,11 @@
   under the License.
 -->
 
+# nanoarrow (development version)
+
+- Cache strings accessed through ALTREP vectors so repeated reads reuse their
+  R strings, including across garbage collections (#952).
+
 # nanoarrow 0.9.0
 
 - Add dictionary support for IPC read (#861)

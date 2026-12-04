@@ -35,7 +35,7 @@
 // All ALTREP classes follow some common patterns:
 //
 // - R_altrep_data1() holds an external pointer to a struct RConverter.
-// - R_altrep_data2() holds the materialized version of the vector.
+// - R_altrep_data2() holds cached strings, then the materialized vector.
 // - When materialization happens, we set R_altrep_data1() to R_NilValue
 //   to ensure we don't hold on to any more resources than needed.
 
@@ -65,17 +65,35 @@ static Rboolean nanoarrow_altrep_inspect(SEXP altrep_sexp, int pre, int deep, in
 
 static SEXP nanoarrow_altstring_elt(SEXP altrep_sexp, R_xlen_t i) {
   SEXP converter_xptr = R_altrep_data1(altrep_sexp);
+  SEXP cached = R_altrep_data2(altrep_sexp);
   if (converter_xptr == R_NilValue) {
-    return STRING_ELT(R_altrep_data2(altrep_sexp), i);
+    return STRING_ELT(cached, i);
+  }
+
+  // Empty strings are already interned and need no conversion cache. The
+  // default empty entries in a new STRSXP can also stand for unread elements.
+  if (cached != R_NilValue && STRING_ELT(cached, i) != R_BlankString) {
+    return STRING_ELT(cached, i);
   }
 
   struct RConverter* converter = (struct RConverter*)R_ExternalPtrAddr(converter_xptr);
   if (ArrowArrayViewIsNull(&converter->array_view, i)) {
+    if (cached != R_NilValue) {
+      SET_STRING_ELT(cached, i, NA_STRING);
+    }
     return NA_STRING;
   }
 
+  if (cached == R_NilValue) {
+    cached = PROTECT(Rf_allocVector(STRSXP, nanoarrow_altrep_length(altrep_sexp)));
+    R_set_altrep_data2(altrep_sexp, cached);
+    UNPROTECT(1);
+  }
+
   struct ArrowStringView item = ArrowArrayViewGetStringUnsafe(&converter->array_view, i);
-  return Rf_mkCharLenCE(item.data, (int)item.size_bytes, CE_UTF8);
+  SEXP value = Rf_mkCharLenCE(item.data, (int)item.size_bytes, CE_UTF8);
+  SET_STRING_ELT(cached, i, value);
+  return value;
 }
 
 static SEXP nanoarrow_altstring_materialize(SEXP altrep_sexp) {
@@ -84,18 +102,19 @@ static SEXP nanoarrow_altstring_materialize(SEXP altrep_sexp) {
     return R_altrep_data2(altrep_sexp);
   }
 
-  if (nanoarrow_converter_materialize_all(converter_xptr) != NANOARROW_OK) {
-    Rf_error("Error materializing altstring");
+  R_xlen_t len = nanoarrow_altrep_length(altrep_sexp);
+  SEXP result_sexp = R_altrep_data2(altrep_sexp);
+  if (result_sexp == R_NilValue) {
+    result_sexp = PROTECT(Rf_allocVector(STRSXP, len));
+    R_set_altrep_data2(altrep_sexp, result_sexp);
+    UNPROTECT(1);
   }
 
-  if (nanoarrow_converter_finalize(converter_xptr) != NANOARROW_OK) {
-    Rf_error("Error finalizing materialized altstring");
+  for (R_xlen_t i = 0; i < len; i++) {
+    SET_STRING_ELT(result_sexp, i, nanoarrow_altstring_elt(altrep_sexp, i));
   }
 
-  SEXP result_sexp = PROTECT(nanoarrow_converter_release_result(converter_xptr));
-  R_set_altrep_data2(altrep_sexp, result_sexp);
   R_set_altrep_data1(altrep_sexp, R_NilValue);
-  UNPROTECT(1);
   return result_sexp;
 }
 

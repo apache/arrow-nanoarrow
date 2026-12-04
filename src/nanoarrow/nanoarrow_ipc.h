@@ -108,6 +108,8 @@
   NANOARROW_SYMBOL(NANOARROW_NAMESPACE, ArrowIpcEncoderSetCompression)
 #define ArrowIpcEncoderSetCompressor \
   NANOARROW_SYMBOL(NANOARROW_NAMESPACE, ArrowIpcEncoderSetCompressor)
+#define ArrowIpcEncoderSetDictionaryReplacement \
+  NANOARROW_SYMBOL(NANOARROW_NAMESPACE, ArrowIpcEncoderSetDictionaryReplacement)
 #define ArrowIpcEncoderEncodeSchema \
   NANOARROW_SYMBOL(NANOARROW_NAMESPACE, ArrowIpcEncoderEncodeSchema)
 #define ArrowIpcEncoderEncodeSimpleRecordBatch \
@@ -126,10 +128,14 @@
 #define ArrowIpcWriterReset NANOARROW_SYMBOL(NANOARROW_NAMESPACE, ArrowIpcWriterReset)
 #define ArrowIpcWriterSetCompression \
   NANOARROW_SYMBOL(NANOARROW_NAMESPACE, ArrowIpcWriterSetCompression)
+#define ArrowIpcWriterSetMessageMetadata \
+  NANOARROW_SYMBOL(NANOARROW_NAMESPACE, ArrowIpcWriterSetMessageMetadata)
 #define ArrowIpcWriterWriteSchema \
   NANOARROW_SYMBOL(NANOARROW_NAMESPACE, ArrowIpcWriterWriteSchema)
 #define ArrowIpcWriterWriteArrayView \
   NANOARROW_SYMBOL(NANOARROW_NAMESPACE, ArrowIpcWriterWriteArrayView)
+#define ArrowIpcWriterWriteArrayViewWithDictionaries \
+  NANOARROW_SYMBOL(NANOARROW_NAMESPACE, ArrowIpcWriterWriteArrayViewWithDictionaries)
 #define ArrowIpcWriterWriteDictionaryBatch \
   NANOARROW_SYMBOL(NANOARROW_NAMESPACE, ArrowIpcWriterWriteDictionaryBatch)
 #define ArrowIpcWriterWriteArrayStream \
@@ -632,6 +638,7 @@ typedef ArrowErrorCode (*ArrowIpcMessageMetadataVisitFunction)(
 /// these bytes and returns ESPIPE if there are not enough remaining bytes in data to read
 /// the entire header message, EINVAL if the first 8 bytes are not valid, ENODATA if the
 /// Arrow end-of-stream indicator has been reached, or NANOARROW_OK otherwise.
+/// On platforms where ENODATA is not defined, ENOENT is returned for end of stream.
 ///
 /// Pre-1.0 messages were not prefixed with 0xFFFFFFFF. For these messages, a value
 /// of 4 will be placed into prefix_size_bytes; otherwise a value of 8 will be placed
@@ -936,6 +943,14 @@ struct ArrowIpcArrayStreamReaderOptions {
   /// a single field there is probably no advantage to using shared buffers.
   /// Defaults to the value of ArrowSharedBufferIsThreadSafe().
   int use_shared_buffers;
+
+  /// \brief The level of validation to apply to each decoded array
+  ///
+  /// Defaults to NANOARROW_VALIDATION_LEVEL_FULL, which is appropriate for untrusted
+  /// input. Use a lower level (e.g., NANOARROW_VALIDATION_LEVEL_DEFAULT) to skip checks
+  /// that are O(n) in the length of the decoded buffers when the input comes from a
+  /// trusted producer.
+  enum ArrowValidationLevel validation_level;
 };
 
 /// \brief Initialize an ArrowArrayStream from an input stream of bytes
@@ -979,9 +994,10 @@ NANOARROW_DLL ArrowErrorCode ArrowIpcEncoderFinalizeBuffer(
 
 /// \brief Set the custom metadata of the next encoded message
 ///
-/// Attaches metadata to the next message encoded by ArrowIpcEncoderEncodeSchema() or
-/// ArrowIpcEncoderEncodeSimpleRecordBatch() (i.e., Message::custom_metadata, which is
-/// distinct from the metadata of the Schema or Field that the message may contain).
+/// Attaches metadata to the next message encoded by ArrowIpcEncoderEncodeSchema(),
+/// ArrowIpcEncoderEncodeSimpleRecordBatch(), or
+/// ArrowIpcEncoderEncodeSimpleDictionaryBatch() (i.e., Message::custom_metadata, which
+/// is distinct from the metadata of the Schema or Field that the message may contain).
 /// The metadata applies to exactly one message: after a message is encoded the
 /// encoder's message metadata is cleared. Any metadata that was set but not yet
 /// encoded is replaced by this call; pass NULL to clear it.
@@ -1033,6 +1049,15 @@ NANOARROW_DLL ArrowErrorCode ArrowIpcEncoderSetCompression(
 /// encoded.
 NANOARROW_DLL ArrowErrorCode ArrowIpcEncoderSetCompressor(
     struct ArrowIpcEncoder* encoder, struct ArrowIpcCompressor* compressor);
+
+/// \brief Declare dictionary replacement support in subsequently encoded schemas
+///
+/// Enable this before encoding the schema of a stream that may contain more than one
+/// non-delta DictionaryBatch with the same dictionary ID. The
+/// DICTIONARY_REPLACEMENT feature is only written if the schema contains at least one
+/// dictionary-encoded field. This option is disabled by default.
+NANOARROW_DLL void ArrowIpcEncoderSetDictionaryReplacement(
+    struct ArrowIpcEncoder* encoder, char enabled);
 
 /// \brief Encode an ArrowSchema
 ///
@@ -1146,6 +1171,21 @@ NANOARROW_DLL ArrowErrorCode ArrowIpcWriterSetCompression(
     struct ArrowIpcWriter* writer, enum ArrowIpcCompressionType compression_type,
     int compression_level, struct ArrowError* error);
 
+/// \brief Set the custom metadata of the next RecordBatch message
+///
+/// The metadata (Message::custom_metadata, in the representation built by
+/// ArrowMetadataBuilderInit()/ArrowMetadataBuilderAppend()) is held by the writer and
+/// attached to the next RecordBatch message written by ArrowIpcWriterWriteArrayView()
+/// or ArrowIpcWriterWriteArrayStream(). It is not attached to any DictionaryBatch
+/// message written before that RecordBatch, so it can be set ahead of a call that
+/// writes dictionaries and a batch together. The writer takes ownership of metadata
+/// (it is moved and left empty); pass NULL to clear metadata that has been set but not
+/// yet written. If a write returns an error, metadata that was set may still be held
+/// for a later RecordBatch; pass NULL to clear it if that matters.
+NANOARROW_DLL ArrowErrorCode
+ArrowIpcWriterSetMessageMetadata(struct ArrowIpcWriter* writer,
+                                 struct ArrowBuffer* metadata, struct ArrowError* error);
+
 /// \brief Write a schema to the output byte stream
 ///
 /// Errors are propagated from the underlying encoder and output byte stream.
@@ -1163,11 +1203,36 @@ NANOARROW_DLL ArrowErrorCode ArrowIpcWriterWriteArrayView(struct ArrowIpcWriter*
                                                           const struct ArrowArrayView* in,
                                                           struct ArrowError* error);
 
+/// \brief Write an array view and the dictionaries it references
+///
+/// Writes a DictionaryBatch message for each dictionary-encoded field of in, followed
+/// by the RecordBatch itself, as ArrowIpcWriterWriteArrayStream() does for each array
+/// of a stream. This lets a caller that produces batches one at a time (rather than
+/// from an ArrowArrayStream) write dictionary-encoded data. Dictionary IDs are
+/// assigned in the same order as when the schema was written, and nested dictionaries
+/// are written before the dictionaries that refer to them.
+///
+/// Because in is borrowed, its dictionaries are not compared with those of earlier
+/// batches (as ArrowIpcWriterWriteArrayStream() does to skip unchanged ones): each
+/// dictionary is written in full before every RecordBatch, replacing the previous
+/// one. In file mode, where a dictionary ID may only be written once, this means only
+/// one batch with dictionaries can be written this way. in must not be NULL; use
+/// ArrowIpcWriterWriteArrayView() to write EOS.
+///
+/// Errors are propagated from the underlying encoder and output byte stream.
+NANOARROW_DLL ArrowErrorCode ArrowIpcWriterWriteArrayViewWithDictionaries(
+    struct ArrowIpcWriter* writer, const struct ArrowArrayView* in,
+    struct ArrowError* error);
+
 /// \brief Write a DictionaryBatch message to the output byte stream
 ///
 /// dictionary_id must match the id assigned to the dictionary-encoded field in the
 /// schema. is_delta selects DictionaryBatch.isDelta. values_view must not itself be
 /// dictionary-encoded. The writer does not check that a schema was already written.
+/// values_view is always written: the writer only sees a borrowed view and cannot
+/// check whether it is identical to a dictionary that was already written. When
+/// writing a file, returns ENOTSUP for a delta or for a dictionary_id that was already
+/// written (IPC files do not support dictionary replacement).
 ///
 /// Errors are propagated from the underlying encoder and output byte stream.
 NANOARROW_DLL ArrowErrorCode ArrowIpcWriterWriteDictionaryBatch(
@@ -1175,6 +1240,17 @@ NANOARROW_DLL ArrowErrorCode ArrowIpcWriterWriteDictionaryBatch(
     const struct ArrowArrayView* values_view, struct ArrowError* error);
 
 /// \brief Write an entire stream (including EOS) to the output byte stream
+///
+/// Dictionaries are written before the first array that references them. For
+/// subsequent arrays, a dictionary is written again (as a replacement) unless it has
+/// the same length, offset, and null count and points to the same buffers as the
+/// corresponding dictionary of the previous array (e.g., because the producer shares
+/// one dictionary among all arrays of the stream). The variadic buffer sizes of a
+/// BinaryView or StringView array are not compared, since producers may generate them
+/// on each export. To ensure that buffer addresses
+/// are not reused for different values, the previous array is kept alive until the
+/// next array is written. Buffers must not be modified while they are referenced by
+/// an exported array. When writing a file, a changed dictionary returns ENOTSUP.
 ///
 /// Errors are propagated from the underlying encoder, array stream, and output byte
 /// stream.

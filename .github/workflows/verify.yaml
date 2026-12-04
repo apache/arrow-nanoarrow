@@ -52,7 +52,7 @@ concurrency:
 
 jobs:
   verify:
-    name: "${{ matrix.config.label }}"
+    name: Verify "${{ matrix.config.label }}"
     runs-on: ${{ matrix.config.os }}
 
     strategy:
@@ -90,13 +90,13 @@ jobs:
         with:
           path: arrow
           # Bump the number at the end of this line to force a new Arrow C++ build
-          key: arrow-${{ runner.os }}-${{ runner.arch }}-4
+          key: arrow-${{ runner.os }}-${{ runner.arch }}-5
 
       - name: Build Arrow C++
         if: steps.cache-arrow-build.outputs.cache-hit != 'true' && matrix.config.label != 'windows-win32'
         shell: bash
         run: |
-          src/ci/scripts/build-arrow-cpp-minimal.sh 24.0.0 arrow
+          src/ci/scripts/build-arrow-cpp-minimal.sh 26.0.1 arrow
 
       - name: Set CMake options
         shell: bash
@@ -159,7 +159,7 @@ jobs:
 
       - name: Set up QEMU
         if: matrix.config.arch != 'amd64'
-        uses: docker/setup-qemu-action@1f40c72289eff860ee54a304f1438e3cff362e0a # v4.3.0
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Run docker compose verify
         env:

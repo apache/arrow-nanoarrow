@@ -26,7 +26,7 @@
 // ENODATA is an XSI extension and is not defined by all libcs (e.g., older
 // Windows/MinGW toolchains used by R 3.6, FreeBSD, and OpenBSD).
 #if !defined(ENODATA)
-#define ENODATA 120
+#define ENODATA ENOENT
 #endif
 
 // Sentinel value to indicate that we haven't read a message yet
@@ -66,7 +66,8 @@ static ArrowErrorCode ArrowIpcInputStreamBufferRead(struct ArrowIpcInputStream* 
   }
 
   if (bytes_to_read > 0) {
-    memcpy(buf, private_data->input.data + private_data->cursor_bytes, bytes_to_read);
+    memcpy(buf, private_data->input.data + private_data->cursor_bytes,
+           _ArrowInt64ToSizeT(bytes_to_read));
   }
 
   *size_read_out = bytes_to_read;
@@ -133,7 +134,8 @@ static ArrowErrorCode ArrowIpcInputStreamFileRead(struct ArrowIpcInputStream* st
   }
 
   // Do the read
-  int64_t bytes_read = (int64_t)fread(buf, 1, buf_size_bytes, private_data->file_ptr);
+  int64_t bytes_read =
+      (int64_t)fread(buf, 1, _ArrowInt64ToSizeT(buf_size_bytes), private_data->file_ptr);
   *size_read_out = bytes_read;
 
   if (bytes_read != buf_size_bytes) {
@@ -187,6 +189,7 @@ struct ArrowIpcArrayStreamReaderPrivate {
   struct ArrowIpcInputStream input;
   struct ArrowIpcDecoder decoder;
   int use_shared_buffers;
+  enum ArrowValidationLevel validation_level;
   struct ArrowSchema out_schema;
   int64_t field_index;
   struct ArrowBuffer header;
@@ -222,7 +225,9 @@ static void ArrowIpcArrayStreamReaderRelease(struct ArrowArrayStream* stream) {
 }
 
 static int ArrowIpcArrayStreamReaderNextHeader(
-    struct ArrowIpcArrayStreamReaderPrivate* private_data, int schema_expected) {
+    struct ArrowIpcArrayStreamReaderPrivate* private_data, int schema_expected,
+    int* out_end_of_stream) {
+  *out_end_of_stream = 0;
   private_data->header.size_bytes = 0;
   int64_t bytes_read = 0;
 
@@ -239,7 +244,8 @@ static int ArrowIpcArrayStreamReaderNextHeader(
     // is one of the valid outcomes) but we set the error anyway in case it gets
     // propagated higher (e.g., if the stream is empty and there's no schema message)
     ArrowErrorSet(&private_data->error, "No data available on stream");
-    return ENODATA;
+    *out_end_of_stream = 1;
+    return NANOARROW_OK;
   } else if (bytes_read == 4 && private_data->expected_header_prefix_size == 4) {
     // Special case very, very old IPC streams that used 0x00000000 as the
     // end-of-stream indicator. We may want to remove this case at some point:
@@ -248,7 +254,8 @@ static int ArrowIpcArrayStreamReaderNextHeader(
     memcpy(&last_four_bytes, private_data->header.data, sizeof(uint32_t));
     if (last_four_bytes == 0) {
       ArrowErrorSet(&private_data->error, "No data available on stream");
-      return ENODATA;
+      *out_end_of_stream = 1;
+      return NANOARROW_OK;
     } else {
       ArrowErrorSet(&private_data->error,
                     "Expected 0x00000000 if exactly four bytes are available at the end "
@@ -267,8 +274,13 @@ static int ArrowIpcArrayStreamReaderNextHeader(
 
   // Use PeekHeader to fill in decoder.header_size_bytes
   int32_t prefix_size_bytes = 0;
-  NANOARROW_RETURN_NOT_OK(ArrowIpcDecoderPeekHeader(
-      &private_data->decoder, input_view, &prefix_size_bytes, &private_data->error));
+  int result = ArrowIpcDecoderPeekHeader(&private_data->decoder, input_view,
+                                         &prefix_size_bytes, &private_data->error);
+  if (result == ENODATA) {
+    *out_end_of_stream = 1;
+    return NANOARROW_OK;
+  }
+  NANOARROW_RETURN_NOT_OK(result);
 
   // Check for a consistent header prefix size
   if (private_data->expected_header_prefix_size != kExpectedHeaderPrefixSizeNotSet &&
@@ -289,10 +301,16 @@ static int ArrowIpcArrayStreamReaderNextHeader(
   // https://github.com/apache/arrow-nanoarrow/issues/648
   int64_t extra_bytes_already_read = 0;
   if (prefix_size_bytes == 4) {
+    if (!_ArrowInt64FitsInSizeT(private_data->header.size_bytes)) {
+      ArrowErrorSet(&private_data->error, "Header size %" PRId64 " is out of range",
+                    private_data->header.size_bytes);
+      return EINVAL;
+    }
+
     NANOARROW_RETURN_NOT_OK_WITH_ERROR(ArrowBufferReserve(&private_data->header, 4),
                                        &private_data->error);
     memmove(private_data->header.data + 4, private_data->header.data,
-            private_data->header.size_bytes);
+            (size_t)private_data->header.size_bytes);
     uint32_t continuation = 0xFFFFFFFFU;
     memcpy(private_data->header.data, &continuation, sizeof(uint32_t));
     private_data->header.size_bytes += 4;
@@ -380,20 +398,17 @@ static int ArrowIpcArrayStreamReaderReadSchemaIfNeeded(
     return NANOARROW_OK;
   }
 
-  NANOARROW_RETURN_NOT_OK(ArrowIpcArrayStreamReaderNextHeader(private_data, 1));
+  int end_of_stream;
+  NANOARROW_RETURN_NOT_OK(
+      ArrowIpcArrayStreamReaderNextHeader(private_data, 1, &end_of_stream));
+  if (end_of_stream) {
+    return ENODATA;
+  }
 
   // Error if this isn't a schema message
   if (private_data->decoder.message_type != NANOARROW_IPC_MESSAGE_TYPE_SCHEMA) {
     ArrowErrorSet(&private_data->error,
                   "Unexpected message type at start of input (expected Schema)");
-    return EINVAL;
-  }
-
-  // ...or if it uses features we don't support
-  if (private_data->decoder.feature_flags &
-      NANOARROW_IPC_FEATURE_DICTIONARY_REPLACEMENT) {
-    ArrowErrorSet(&private_data->error,
-                  "This stream uses unsupported feature DICTIONARY_REPLACEMENT");
     return EINVAL;
   }
 
@@ -459,7 +474,7 @@ static int ArrowIpcArrayStreamReaderProcessRecordBatch(
         ArrowSharedBufferInit(&shared, &private_data->body), &private_data->error);
     ArrowErrorCode result = ArrowIpcDecoderDecodeArrayFromSharedWithDictionaries(
         &private_data->decoder, &shared, private_data->field_index,
-        &private_data->dictionaries, out, NANOARROW_VALIDATION_LEVEL_FULL,
+        &private_data->dictionaries, out, private_data->validation_level,
         &private_data->error);
     ArrowBufferReset(&shared);
     NANOARROW_RETURN_NOT_OK(result);
@@ -470,7 +485,7 @@ static int ArrowIpcArrayStreamReaderProcessRecordBatch(
 
     NANOARROW_RETURN_NOT_OK(ArrowIpcDecoderDecodeArrayWithDictionaries(
         &private_data->decoder, body_view, private_data->field_index,
-        &private_data->dictionaries, out, NANOARROW_VALIDATION_LEVEL_FULL,
+        &private_data->dictionaries, out, private_data->validation_level,
         &private_data->error));
   }
 
@@ -488,7 +503,7 @@ static int ArrowIpcArrayStreamReaderProcessDictionary(
     NANOARROW_RETURN_NOT_OK_WITH_ERROR(
         ArrowSharedBufferInit(&shared, &private_data->body), &private_data->error);
     int result = ArrowIpcDecoderDecodeDictionaryFromShared(
-        &private_data->decoder, &shared, NANOARROW_VALIDATION_LEVEL_FULL,
+        &private_data->decoder, &shared, private_data->validation_level,
         &private_data->dictionaries, &private_data->error);
     ArrowBufferReset(&shared);
     NANOARROW_RETURN_NOT_OK(result);
@@ -497,7 +512,7 @@ static int ArrowIpcArrayStreamReaderProcessDictionary(
     body_view.data.data = private_data->body.data;
     body_view.size_bytes = private_data->body.size_bytes;
     NANOARROW_RETURN_NOT_OK(ArrowIpcDecoderDecodeDictionary(
-        &private_data->decoder, body_view, NANOARROW_VALIDATION_LEVEL_FULL,
+        &private_data->decoder, body_view, private_data->validation_level,
         &private_data->dictionaries, &private_data->error));
   }
 
@@ -508,17 +523,16 @@ static int ArrowIpcArrayStreamReaderProcessMessage(
     struct ArrowIpcArrayStreamReaderPrivate* private_data,
     enum ArrowIpcMessageType* message_type, struct ArrowArray* out) {
   // Read + decode the next header
-  int result = ArrowIpcArrayStreamReaderNextHeader(private_data, 0);
-  if (result == ENODATA) {
+  int end_of_stream;
+  NANOARROW_RETURN_NOT_OK(
+      ArrowIpcArrayStreamReaderNextHeader(private_data, 0, &end_of_stream));
+  if (end_of_stream) {
     // Stream is finished either because there is no input or because
     // end of stream bytes were read. Read this as a RecordBatch in the
     // sense that we populate out->release to NULL and return OK.
     *message_type = NANOARROW_IPC_MESSAGE_TYPE_RECORD_BATCH;
     out->release = NULL;
     return NANOARROW_OK;
-  } else if (result != NANOARROW_OK) {
-    // Other error
-    return result;
   }
 
   // Make sure we have a RecordBatch message or DictionaryBatch message
@@ -573,6 +587,18 @@ static const char* ArrowIpcArrayStreamReaderGetLastError(
 ArrowErrorCode ArrowIpcArrayStreamReaderInit(
     struct ArrowArrayStream* out, struct ArrowIpcInputStream* input_stream,
     struct ArrowIpcArrayStreamReaderOptions* options) {
+  if (options != NULL) {
+    switch (options->validation_level) {
+      case NANOARROW_VALIDATION_LEVEL_NONE:
+      case NANOARROW_VALIDATION_LEVEL_MINIMAL:
+      case NANOARROW_VALIDATION_LEVEL_DEFAULT:
+      case NANOARROW_VALIDATION_LEVEL_FULL:
+        break;
+      default:
+        return EINVAL;
+    }
+  }
+
   struct ArrowIpcArrayStreamReaderPrivate* private_data =
       (struct ArrowIpcArrayStreamReaderPrivate*)ArrowMalloc(
           sizeof(struct ArrowIpcArrayStreamReaderPrivate));
@@ -596,9 +622,11 @@ ArrowErrorCode ArrowIpcArrayStreamReaderInit(
   if (options != NULL) {
     private_data->field_index = options->field_index;
     private_data->use_shared_buffers = options->use_shared_buffers;
+    private_data->validation_level = options->validation_level;
   } else {
     private_data->field_index = -1;
     private_data->use_shared_buffers = ArrowSharedBufferIsThreadSafe();
+    private_data->validation_level = NANOARROW_VALIDATION_LEVEL_FULL;
   }
 
   out->private_data = private_data;
