@@ -106,16 +106,14 @@ nanoarrow_dep = declare_dependency(
 meson.override_dependency('nanoarrow', nanoarrow_dep)
 
 if get_option('ipc').enabled()
-    # flatcc does not export symbols in a way that works with
-    # MSVC compilers, so we force static linkage
-    if host_machine.system() == 'windows'
-        flatcc_dep = dependency(
-            'flatcc',
-            default_options: ['default_library=static'],
-        )
-    else
-        flatcc_dep = dependency('flatcc')
-    endif
+    # The fallback runtime is not installed: link it into IPC rather than leave
+    # installed shared libraries depending on a build-tree libflatcc. Static
+    # linkage also avoids flatcc's missing exports with MSVC.
+    flatcc_dep = dependency(
+        'flatcc',
+        static: true,
+        default_options: ['default_library=static'],
+    )
     ipc_lib_deps = [nanoarrow_dep, flatcc_dep]
     ipc_lib_c_args = []
 
@@ -133,6 +131,7 @@ if get_option('ipc').enabled()
 
     install_headers(
         'src/nanoarrow/nanoarrow_ipc.h',
+        'src/nanoarrow/nanoarrow_ipc.hpp',
         'src/nanoarrow/ipc/flatcc_generated.h',
         subdir: 'nanoarrow',
     )
