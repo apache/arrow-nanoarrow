@@ -15,6 +15,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
+#include <algorithm>
 #include <cstring>
 #include <thread>
 
@@ -2968,7 +2969,35 @@ static void MakeViewStructArray(struct ArrowSchema* schema, struct ArrowArray* a
   ASSERT_EQ(ArrowArrayFinishBuildingDefault(array, nullptr), NANOARROW_OK);
 }
 
-TEST(NanoarrowIpcTest, NanoarrowIpcViewArrayRoundtrip) {
+// Convert the buffers made by MakeViewStructArray() to the other byte order before
+// encoding them. Reverse individual integer fields, leaving all string bytes intact.
+static void SwapViewTestArrayEndian(struct ArrowArray* array,
+                                    const struct ArrowArrayView* view) {
+  for (int64_t i = 0; i < array->n_children; i++) {
+    SwapViewTestArrayEndian(array->children[i], view->children[i]);
+  }
+
+  uint8_t* data = ArrowArrayBuffer(array, 1)->data;
+  if (view->storage_type == NANOARROW_TYPE_BINARY_VIEW ||
+      view->storage_type == NANOARROW_TYPE_STRING_VIEW) {
+    for (int64_t i = 0; i < view->length; i++) {
+      const int32_t size = view->buffer_views[1].data.as_binary_view[i].inlined.size;
+      uint8_t* item = data + i * 16;
+      std::reverse(item, item + 4);
+      if (size > NANOARROW_BINARY_VIEW_INLINE_SIZE) {
+        std::reverse(item + 8, item + 12);
+        std::reverse(item + 12, item + 16);
+      }
+    }
+  } else if (view->storage_type == NANOARROW_TYPE_LIST ||
+             view->storage_type == NANOARROW_TYPE_INT32) {
+    for (int64_t i = 0; i < view->buffer_views[1].size_bytes; i += 4) {
+      std::reverse(data + i, data + i + 4);
+    }
+  }
+}
+
+static void TestViewArrayRoundtrip(bool swap_endian) {
   struct ArrowError error;
   std::vector<enum ArrowIpcCompressionType> codecs = {
       NANOARROW_IPC_COMPRESSION_TYPE_NONE};
@@ -2985,6 +3014,14 @@ TEST(NanoarrowIpcTest, NanoarrowIpcViewArrayRoundtrip) {
     // doesn't compare the unset bits at the end of a validity bitmap.)
     nanoarrow::ipc::UniqueDecoder decoder;
     ASSERT_EQ(ArrowIpcDecoderInit(decoder.get()), NANOARROW_OK);
+    if (swap_endian) {
+      const auto foreign_endianness =
+          ArrowIpcSystemEndianness() == NANOARROW_IPC_ENDIANNESS_LITTLE
+              ? NANOARROW_IPC_ENDIANNESS_BIG
+              : NANOARROW_IPC_ENDIANNESS_LITTLE;
+      ASSERT_EQ(ArrowIpcDecoderSetEndianness(decoder.get(), foreign_endianness),
+                NANOARROW_OK);
+    }
     bool decoder_has_schema = false;
 
     for (int64_t length : {400, 1000, 0, 400}) {
@@ -3016,8 +3053,23 @@ TEST(NanoarrowIpcTest, NanoarrowIpcViewArrayRoundtrip) {
           NANOARROW_OK)
           << error.message;
       nanoarrow::UniqueBuffer message, body;
-      ASSERT_EQ(ArrowIpcEncoderEncodeSimpleRecordBatch(encoder.get(), array_view.get(),
-                                                       body.get(), &error),
+      // Keep the expected native array intact and encode a foreign-endian copy.
+      nanoarrow::UniqueSchema encoded_schema;
+      nanoarrow::UniqueArray encoded_array;
+      nanoarrow::UniqueArrayView encoded_view;
+      if (swap_endian) {
+        ASSERT_NO_FATAL_FAILURE(
+            MakeViewStructArray(encoded_schema.get(), encoded_array.get(), length));
+        ASSERT_EQ(ArrowArrayViewInitFromSchema(encoded_view.get(), encoded_schema.get(),
+                                               &error),
+                  NANOARROW_OK);
+        ASSERT_EQ(ArrowArrayViewSetArray(encoded_view.get(), encoded_array.get(), &error),
+                  NANOARROW_OK);
+        SwapViewTestArrayEndian(encoded_array.get(), encoded_view.get());
+      }
+      ASSERT_EQ(ArrowIpcEncoderEncodeSimpleRecordBatch(
+                    encoder.get(), swap_endian ? encoded_view.get() : array_view.get(),
+                    body.get(), &error),
                 NANOARROW_OK)
           << error.message;
       ASSERT_EQ(ArrowIpcEncoderFinalizeBuffer(encoder.get(), /*encapsulate=*/true,
@@ -3104,33 +3156,15 @@ TEST(NanoarrowIpcTest, NanoarrowIpcViewArrayRoundtrip) {
         ASSERT_NO_FATAL_FAILURE(
             AssertArrayViewIdentical(decoded_view.get(), array_view.get()));
       }
-
-      // As in Arrow C++, view arrays can't be read from a message of the other
-      // endianness
-#if defined(__BIG_ENDIAN__)
-      ASSERT_EQ(
-          ArrowIpcDecoderSetEndianness(decoder.get(), NANOARROW_IPC_ENDIANNESS_LITTLE),
-          NANOARROW_OK);
-#else
-      ASSERT_EQ(ArrowIpcDecoderSetEndianness(decoder.get(), NANOARROW_IPC_ENDIANNESS_BIG),
-                NANOARROW_OK);
-#endif
-      ASSERT_EQ(ArrowIpcDecoderDecodeHeader(
-                    decoder.get(), {{message->data}, message->size_bytes}, &error),
-                NANOARROW_OK)
-          << error.message;
-      EXPECT_EQ(
-          ArrowIpcDecoderDecodeArrayView(decoder.get(), body_view, 0, &decoded, &error),
-          ENOTSUP);
-      EXPECT_STREQ(error.message,
-                   "Endian swapping of binary view and string view arrays is not "
-                   "supported");
-      ASSERT_EQ(ArrowIpcDecoderSetEndianness(decoder.get(),
-                                             NANOARROW_IPC_ENDIANNESS_UNINITIALIZED),
-                NANOARROW_OK);
+      // Swapping must not modify the body shared by callers and decoded arrays.
+      EXPECT_EQ(memcmp(shared_body->data, body->data, body->size_bytes), 0);
     }
   }
 }
+
+TEST(NanoarrowIpcTest, NanoarrowIpcViewArrayRoundtrip) { TestViewArrayRoundtrip(false); }
+
+TEST(NanoarrowIpcTest, NanoarrowIpcViewArraySwapEndian) { TestViewArrayRoundtrip(true); }
 
 // Builds an encapsulated RecordBatch message with one field node, n_buffers empty
 // buffers, and the given variadicBufferCounts (omitted if counts is nullptr)

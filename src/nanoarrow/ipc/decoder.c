@@ -2401,12 +2401,6 @@ static int ArrowIpcDecoderSwapEndian(struct ArrowIpcBufferSource* src,
     case NANOARROW_TYPE_STRING:
     case NANOARROW_TYPE_BINARY:
       return NANOARROW_OK;
-    case NANOARROW_TYPE_BINARY_VIEW:
-    case NANOARROW_TYPE_STRING_VIEW:
-      ArrowErrorSet(error,
-                    "Endian swapping of binary view and string view arrays is not "
-                    "supported");
-      return ENOTSUP;
     default:
       break;
   }
@@ -2426,6 +2420,23 @@ static int ArrowIpcDecoderSwapEndian(struct ArrowIpcBufferSource* src,
   }
 
   switch (src->data_type) {
+    case NANOARROW_TYPE_BINARY_VIEW:
+    case NANOARROW_TYPE_STRING_VIEW: {
+      const uint8_t* ptr_src = out_view->data.as_uint8;
+      uint8_t* ptr_dst = dst->data;
+      union ArrowBinaryView item;
+      for (int64_t i = 0; i < dst->size_bytes / (int64_t)sizeof(item); i++) {
+        memcpy(&item, ptr_src + i * sizeof(item), sizeof(item));
+        item.inlined.size = (int32_t)bswap32((uint32_t)item.inlined.size);
+        // Inline data and the prefix are bytes; only references need further swapping.
+        if (item.inlined.size > NANOARROW_BINARY_VIEW_INLINE_SIZE) {
+          item.ref.buffer_index = (int32_t)bswap32((uint32_t)item.ref.buffer_index);
+          item.ref.offset = (int32_t)bswap32((uint32_t)item.ref.offset);
+        }
+        memcpy(ptr_dst + i * sizeof(item), &item, sizeof(item));
+      }
+      break;
+    }
     case NANOARROW_TYPE_DECIMAL32: {
       uint32_t* ptr = (uint32_t*)dst->data;
       for (int64_t i = 0; i < (dst->size_bytes / 4); i++) {
