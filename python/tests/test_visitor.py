@@ -98,6 +98,31 @@ def test_convert_columns():
         visitor.ToColumnsPysequenceConverter.visit(array_with_nulls)
 
 
+def test_convert_columns_with_offset():
+    array = na.c_array_from_buffers(
+        na.struct({"col1": na.int32(), "col2": na.bool_(), "col3": na.string()}),
+        length=4,
+        buffers=[None],
+        children=[
+            na.c_array([1, 2, 3, 4], na.int32()),
+            na.c_array([1, None, 1, 0], na.bool_()),
+            na.c_array(["abc", "def", "ghi", "jkl"], na.string()),
+        ],
+    )
+
+    names, columns = visitor.ToColumnsPysequenceConverter.visit(array[2:])
+    assert names == ["col1", "col2", "col3"]
+    assert list(columns[0]) == [3, 4]
+    assert list(columns[1]) == [True, False]
+    assert columns[2] == ["ghi", "jkl"]
+
+    # Children longer than the parent should also be truncated
+    names, columns = visitor.ToColumnsPysequenceConverter.visit(array[:1])
+    assert list(columns[0]) == [1]
+    assert list(columns[1]) == [True]
+    assert columns[2] == ["abc"]
+
+
 def test_contiguous_buffer_converter():
     array = na.Array.from_chunks([[1, 2, 3], [4, 5, 6]], na.int32())
     buffer = visitor.ToPyBufferConverter.visit(array)
