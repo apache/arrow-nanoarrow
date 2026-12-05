@@ -19,6 +19,7 @@ from typing import Any, Callable, List, Sequence, Tuple, Union
 
 from nanoarrow._array import CArrayView
 from nanoarrow._buffer import CBuffer, CBufferBuilder
+from nanoarrow.c_array import c_array_from_buffers
 from nanoarrow.c_array_stream import c_array_stream
 from nanoarrow.c_schema import c_schema_view
 from nanoarrow.extension import resolve_extension
@@ -294,6 +295,28 @@ class ToColumnsPysequenceConverter(ArrayViewVisitor):
     def begin(self, total_elements: Union[int, None] = None) -> None:
         for child_visitor in self._child_visitors:
             child_visitor.begin(total_elements)
+
+    def _set_array(self, array):
+        super()._set_array(array)
+
+        # The child visitors only see each child's own offset and length, so push
+        # the struct's offset and length down into the children. Nulls are rejected
+        # in visit_chunk_view(), so the validity buffer can be dropped here.
+        offset, length = array.offset, array.length
+        children = list(array.children)
+        if self._array_view.null_count == 0 and (
+            offset != 0 or any(child.length != length for child in children)
+        ):
+            array = c_array_from_buffers(
+                array.schema,
+                length,
+                [None],
+                children=[child[offset : offset + length] for child in children],
+                validation_level="none",
+            )
+            super()._set_array(array)
+
+        return self
 
     def visit_chunk_view(self, array_view: CArrayView) -> Any:
         # This visitor does not handle nulls because it has no way to propagate these
