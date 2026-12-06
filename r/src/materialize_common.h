@@ -74,7 +74,7 @@ struct ArrayViewSlice {
   int64_t length;
 };
 
-// A wapper around an SEXP vector with an additional offset + length.
+// A wrapper around an SEXP vector with an additional offset + length.
 // This can be both a source and/or a target for copying from/to.
 struct VectorSlice {
   SEXP vec_sexp;

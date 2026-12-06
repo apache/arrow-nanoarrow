@@ -42,7 +42,7 @@ NANOARROW_CXX_NAMESPACE_BEGIN
 /// minimal useful example of this pattern.
 ///
 /// The methods must be accessible to the ArrayStreamFactory, either as public methods or
-/// by declaring ArrayStreamFactory<ImplClass> a friend. Implementors are encouraged (but
+/// by declaring ArrayStreamFactory<ImplClass> a friend. Implementers are encouraged (but
 /// not required) to implement a ToArrayStream(ArrowArrayStream*) that creates a new
 /// instance owned by the ArrowArrayStream and moves the relevant data to that instance.
 ///

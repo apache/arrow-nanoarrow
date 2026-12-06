@@ -22,7 +22,7 @@
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v2.3.0
+    rev: v6.0.0
     hooks:
     - id: check-yaml
     - id: end-of-file-fixer
@@ -30,7 +30,7 @@ repos:
     - id: trailing-whitespace
       exclude: "^r/.*?/_snaps/.*?.md$"
   - repo: https://github.com/pre-commit/mirrors-clang-format
-    rev: v16.0.6
+    rev: v23.1.5
     hooks:
     - id: clang-format
       types_or: [c, c++]
@@ -41,23 +41,24 @@ repos:
     - id: cmake-format
       args: [--in-place]
   - repo: https://github.com/psf/black
-    rev: 26.10.1
+    rev: 26.12.0
     hooks:
     - id: black
       types_or: [pyi, python]
   - repo: https://github.com/PyCQA/flake8
-    rev: 7.1.1
+    rev: 7.5.0
     hooks:
     - id: flake8
       types_or: [python]
   - repo: https://github.com/PyCQA/isort
-    rev: 5.12.0
+    rev: 9.0.2
     hooks:
     - id: isort
-      types_or: [python]
+      types_or: [pyi, python]
       exclude: "__init__.py$"
+      args: [--resolve-all-configs]
   - repo: https://github.com/codespell-project/codespell
-    rev: v2.2.5
+    rev: v2.4.3
     hooks:
     -   id: codespell
         types_or: [rst, markdown, c, c++]

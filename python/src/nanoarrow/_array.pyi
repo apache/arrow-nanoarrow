@@ -15,10 +15,12 @@
 # specific language governing permissions and limitations
 # under the License.
 
-import nanoarrow._device
-from _typeshed import Incomplete
-from nanoarrow._device import DeviceType as DeviceType
 from typing import Iterable
+
+from _typeshed import Incomplete
+
+import nanoarrow._device
+from nanoarrow._device import DeviceType as DeviceType
 
 DEVICE_CPU: nanoarrow._device.Device
 

@@ -17,5 +17,6 @@
 
 # Keep Black in sync with .pre-commit-config.yaml.
 black==26.10.1
+isort==9.0.2
 Cython==3.3.1
 mypy==2.4.1

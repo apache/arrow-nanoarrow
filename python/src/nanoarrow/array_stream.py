@@ -15,8 +15,9 @@
 # specific language governing permissions and limitations
 # under the License.
 
+from collections.abc import Iterable, Iterator
 from functools import cached_property
-from typing import Iterable, Tuple
+from typing import Tuple
 
 from nanoarrow._array_stream import CMaterializedArrayStream
 from nanoarrow._repr_utils import make_class_label
@@ -138,7 +139,7 @@ class ArrayStream(ArrayViewVisitable):
         """
         self._c_array_stream.release()
 
-    def __iter__(self) -> Iterable[Array]:
+    def __iter__(self) -> Iterator[Array]:
         for c_array in self._c_array_stream:
             yield Array(CMaterializedArrayStream.from_c_array(c_array))
 

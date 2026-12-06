@@ -433,7 +433,7 @@ ArrowErrorCode ArrowSharedBufferInit(struct ArrowBuffer* shared,
   ArrowBufferInit(shared);
   shared->data = private_data->src.data;
   shared->size_bytes = private_data->src.size_bytes;
-  // Don't expose any extra capcity from src so that any calls to ArrowBufferAppend
+  // Don't expose any extra capacity from src so that any calls to ArrowBufferAppend
   // on this buffer will fail.
   shared->capacity_bytes = private_data->src.size_bytes;
   shared->allocator = ArrowBufferDeallocator(&ArrowSharedBufferFree, private_data);

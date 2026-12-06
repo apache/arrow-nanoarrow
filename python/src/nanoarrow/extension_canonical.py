@@ -17,12 +17,11 @@
 
 from typing import Any, Iterator, Mapping, Optional
 
+from nanoarrow import extension
 from nanoarrow.c_buffer import CBufferBuilder
 from nanoarrow.c_schema import CSchema, c_schema_view
 from nanoarrow.schema import extension_type, int8
 from nanoarrow.visitor import ToPyBufferConverter
-
-from nanoarrow import extension
 
 
 def bool8(nullable: bool = True):

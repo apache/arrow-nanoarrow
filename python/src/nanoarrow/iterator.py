@@ -21,13 +21,12 @@ from functools import cached_property
 from itertools import groupby, islice, repeat
 from typing import Iterable, Tuple
 
+from nanoarrow import _types
 from nanoarrow._array import CArrayView
 from nanoarrow.c_array_stream import c_array_stream
 from nanoarrow.c_schema import c_schema, c_schema_view
 from nanoarrow.extension import resolve_extension
 from nanoarrow.schema import Schema
-
-from nanoarrow import _types
 
 
 def iter_py(obj, schema=None) -> Iterable:

@@ -16,9 +16,9 @@
 # under the License.
 
 import pytest
-from nanoarrow.c_schema import allocate_c_schema, c_schema_view
 
 import nanoarrow as na
+from nanoarrow.c_schema import allocate_c_schema, c_schema_view
 
 
 def test_c_schema_basic():

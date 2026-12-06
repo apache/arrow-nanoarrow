@@ -20,6 +20,7 @@ import reprlib
 from functools import cached_property
 from typing import List, Mapping, Optional, Union
 
+from nanoarrow import _repr_utils, _types
 from nanoarrow._schema import (
     CArrowTimeUnit,
     CSchemaBuilder,
@@ -28,8 +29,6 @@ from nanoarrow._schema import (
 )
 from nanoarrow.c_schema import c_schema
 from nanoarrow.extension import resolve_extension
-
-from nanoarrow import _repr_utils, _types
 
 
 class Type(enum.Enum):
@@ -532,7 +531,6 @@ class Schema:
             return the serialized result.
         """
         from nanoarrow.c_array_stream import CArrayStream
-
         from nanoarrow.ipc import StreamWriter
 
         empty = CArrayStream.from_c_arrays([], self._c_schema, validate=False)

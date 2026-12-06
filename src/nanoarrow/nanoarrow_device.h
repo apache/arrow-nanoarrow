@@ -360,7 +360,7 @@ static inline ArrowErrorCode ArrowDeviceArrayViewCopy(struct ArrowDeviceArrayVie
 /// \brief Move an ArrowDeviceArray to a device if possible
 ///
 /// Will attempt to move a device array to a device without copying buffers.
-/// This may result in a device array with different performance charateristics
+/// This may result in a device array with different performance characteristics
 /// than an array that was copied. Returns ENOTSUP if a zero-copy move between devices is
 /// not possible.
 NANOARROW_DLL ArrowErrorCode ArrowDeviceArrayMoveToDevice(struct ArrowDeviceArray* src,

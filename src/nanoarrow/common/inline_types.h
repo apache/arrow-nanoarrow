@@ -748,56 +748,56 @@ struct ArrowBufferView {
 static inline int32_t ArrowBufferViewGetInt32Unsafe(const struct ArrowBufferView* view,
                                                     int64_t i) {
   int32_t value;
-  memcpy(&value, ((const uint8_t(*)[sizeof(value)])view->data.data)[i], sizeof(value));
+  memcpy(&value, ((const uint8_t (*)[sizeof(value)])view->data.data)[i], sizeof(value));
   return value;
 }
 
 static inline int64_t ArrowBufferViewGetInt64Unsafe(const struct ArrowBufferView* view,
                                                     int64_t i) {
   int64_t value;
-  memcpy(&value, ((const uint8_t(*)[sizeof(value)])view->data.data)[i], sizeof(value));
+  memcpy(&value, ((const uint8_t (*)[sizeof(value)])view->data.data)[i], sizeof(value));
   return value;
 }
 
 static inline int16_t ArrowBufferViewGetInt16Unsafe(const struct ArrowBufferView* view,
                                                     int64_t i) {
   int16_t value;
-  memcpy(&value, ((const uint8_t(*)[sizeof(value)])view->data.data)[i], sizeof(value));
+  memcpy(&value, ((const uint8_t (*)[sizeof(value)])view->data.data)[i], sizeof(value));
   return value;
 }
 
 static inline uint16_t ArrowBufferViewGetUInt16Unsafe(const struct ArrowBufferView* view,
                                                       int64_t i) {
   uint16_t value;
-  memcpy(&value, ((const uint8_t(*)[sizeof(value)])view->data.data)[i], sizeof(value));
+  memcpy(&value, ((const uint8_t (*)[sizeof(value)])view->data.data)[i], sizeof(value));
   return value;
 }
 
 static inline uint32_t ArrowBufferViewGetUInt32Unsafe(const struct ArrowBufferView* view,
                                                       int64_t i) {
   uint32_t value;
-  memcpy(&value, ((const uint8_t(*)[sizeof(value)])view->data.data)[i], sizeof(value));
+  memcpy(&value, ((const uint8_t (*)[sizeof(value)])view->data.data)[i], sizeof(value));
   return value;
 }
 
 static inline uint64_t ArrowBufferViewGetUInt64Unsafe(const struct ArrowBufferView* view,
                                                       int64_t i) {
   uint64_t value;
-  memcpy(&value, ((const uint8_t(*)[sizeof(value)])view->data.data)[i], sizeof(value));
+  memcpy(&value, ((const uint8_t (*)[sizeof(value)])view->data.data)[i], sizeof(value));
   return value;
 }
 
 static inline float ArrowBufferViewGetFloatUnsafe(const struct ArrowBufferView* view,
                                                   int64_t i) {
   float value;
-  memcpy(&value, ((const uint8_t(*)[sizeof(value)])view->data.data)[i], sizeof(value));
+  memcpy(&value, ((const uint8_t (*)[sizeof(value)])view->data.data)[i], sizeof(value));
   return value;
 }
 
 static inline double ArrowBufferViewGetDoubleUnsafe(const struct ArrowBufferView* view,
                                                     int64_t i) {
   double value;
-  memcpy(&value, ((const uint8_t(*)[sizeof(value)])view->data.data)[i], sizeof(value));
+  memcpy(&value, ((const uint8_t (*)[sizeof(value)])view->data.data)[i], sizeof(value));
   return value;
 }
 
@@ -876,7 +876,7 @@ struct ArrowLayout {
 ///
 /// This data structure provides access to the values contained within
 /// an ArrowArray with fields provided in a more readily-extractible
-/// form. You can re-use an ArrowArrayView for multiple ArrowArrays
+/// form. You can reuse an ArrowArrayView for multiple ArrowArrays
 /// with the same storage type, use it to represent a hypothetical
 /// ArrowArray that does not exist yet, or use it to validate the buffers
 /// of a future ArrowArray.

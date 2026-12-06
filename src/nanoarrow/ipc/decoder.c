@@ -2580,7 +2580,7 @@ static int ArrowIpcDecoderMakeNextBuffer(struct ArrowIpcArraySetter* setter,
   int64_t buffer_length = ns(Buffer_length(buffer));
   setter->buffer_i += 1;
 
-  // Attempt to re-use any previous allocation unless this buffer is
+  // Attempt to reuse any previous allocation unless this buffer is
   // wrapping a custom allocator.
   if (out->allocator.private_data != NULL) {
     ArrowBufferReset(out);

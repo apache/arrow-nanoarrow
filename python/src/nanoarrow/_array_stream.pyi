@@ -15,10 +15,12 @@
 # specific language governing permissions and limitations
 # under the License.
 
+from typing import Iterable
+
 from _typeshed import Incomplete
+
 from nanoarrow._array import CArray
 from nanoarrow._schema import CSchema
-from typing import Iterable
 
 class CArrayStream:
     """Low-level ArrowArrayStream wrapper

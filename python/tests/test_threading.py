@@ -28,10 +28,10 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import TypeVar
 
 import pytest
-from nanoarrow._array import CArray, CArrayBuilder
-from nanoarrow._array_stream import CArrayStream
 
 import nanoarrow as na
+from nanoarrow._array import CArray, CArrayBuilder
+from nanoarrow._array_stream import CArrayStream
 
 # Every test in this module starts its own threads, which Pyodide (and other
 # WebAssembly builds of Python) cannot do.

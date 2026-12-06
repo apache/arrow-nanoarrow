@@ -19,9 +19,9 @@ import re
 import sys
 
 import pytest
-from nanoarrow.c_array import c_array_view
 
 import nanoarrow as na
+from nanoarrow.c_array import c_array_view
 
 np = pytest.importorskip("numpy")
 pa = pytest.importorskip("pyarrow")
