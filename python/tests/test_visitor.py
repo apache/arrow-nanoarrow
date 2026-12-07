@@ -66,6 +66,19 @@ def test_convert_non_nullable():
     assert strings_col == ["abc", "def", "ghi"]
 
 
+@pytest.mark.parametrize(
+    "schema_factory,values",
+    [
+        (na.string_view, ["abc", "a string longer than twelve bytes"]),
+        (na.binary_view, [b"abc", b"a binary longer than twelve bytes"]),
+    ],
+)
+@pytest.mark.parametrize("nullable", [True, False])
+def test_convert_view(schema_factory, values, nullable):
+    array = na.c_array(values, schema_factory(nullable=nullable))
+    assert visitor.ToPySequenceConverter.visit(array) == values
+
+
 def test_convert_columns():
     array = na.c_array_from_buffers(
         na.struct({"col1": na.int32(), "col2": na.bool_(), "col3": na.string()}),

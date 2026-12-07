@@ -581,7 +581,7 @@ cdef class CSchemaView:
 
         # String/binary types do not have format strings as far as the Python
         # buffer protocol is concerned
-        if self.layout.n_buffers != 2:
+        if self.layout.n_buffers != 2 or _types.is_data_view(self._schema_view.type):
             return None
 
         cdef char out[128]
