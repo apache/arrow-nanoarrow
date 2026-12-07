@@ -90,7 +90,7 @@ class CSchema:
         metadata=...,
         children=...,
         dictionary=...,
-        validate=...
+        validate=...,
     ) -> CSchema: ...
     def type_equals(self, other, check_nullability: bool = ...) -> bool:
         """Test two schemas for data type equality

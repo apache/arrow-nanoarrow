@@ -20,6 +20,7 @@ import pathlib
 import re
 import subprocess
 import sys
+from textwrap import dedent
 
 
 # Generate the nanoarrow_c.pxd file used by the Cython extensions
@@ -179,10 +180,11 @@ class NanoarrowPxdGenerator(PxdGenerator):
         return content
 
     def _pxd_header(self):
-        return super()._pxd_header() + """
-    from libc.stdint cimport int8_t, uint8_t, int16_t, uint16_t
-    from libc.stdint cimport int32_t, uint32_t, int64_t, uint64_t
-    """
+        return dedent(f"""\
+            {super()._pxd_header()}
+            from libc.stdint cimport int8_t, uint8_t, int16_t, uint16_t
+            from libc.stdint cimport int32_t, uint32_t, int64_t, uint64_t
+        """)
 
     def _write_defs(self, output):
         output.write(b"\n")
@@ -203,10 +205,11 @@ class NanoarrowDevicePxdGenerator(PxdGenerator):
         return []
 
     def _pxd_header(self):
-        return super()._pxd_header() + """
-    from libc.stdint cimport int32_t, int64_t
-    from nanoarrow_c cimport *
-    """
+        return dedent(f"""\
+            {super()._pxd_header()}
+            from libc.stdint cimport int32_t, int64_t
+            from nanoarrow_c cimport *
+        """)
 
     def _write_defs(self, output):
         output.write(b"\n")

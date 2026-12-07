@@ -270,8 +270,9 @@ def bundle_flatcc(
     include_dir = flatcc_dir / "include"
     for abs_filename in include_dir.glob("flatcc/**/*.h"):
         filename = abs_filename.relative_to(include_dir)
-        yield f"{output_include_dir}/{filename}", read_content(
-            flatcc_dir / "include" / filename
+        yield (
+            f"{output_include_dir}/{filename}",
+            read_content(flatcc_dir / "include" / filename),
         )
 
     # Generate sources

@@ -25,14 +25,20 @@ Arrow C Data and Arrow C Stream interfaces.
 """
 
 from nanoarrow._utils import c_version
-from nanoarrow.c_array import c_array_from_buffers, c_array
+from nanoarrow._version import __version__  # noqa: F401
+from nanoarrow.array import Array, array
+from nanoarrow.array_stream import ArrayStream
+from nanoarrow.c_array import c_array, c_array_from_buffers
 from nanoarrow.c_array_stream import c_array_stream
-from nanoarrow.c_schema import c_schema
 from nanoarrow.c_buffer import c_buffer
+from nanoarrow.c_schema import c_schema
 from nanoarrow.extension_canonical import bool8
 from nanoarrow.schema import (
-    binary_view,
+    Schema,
+    TimeUnit,
+    Type,
     binary,
+    binary_view,
     bool_,
     date32,
     date64,
@@ -49,10 +55,10 @@ from nanoarrow.schema import (
     float16,
     float32,
     float64,
+    int8,
     int16,
     int32,
     int64,
-    int8,
     interval_day_time,
     interval_month_day_nano,
     interval_months,
@@ -63,25 +69,19 @@ from nanoarrow.schema import (
     map_,
     null,
     schema,
-    Schema,
     sparse_union,
-    string_view,
     string,
+    string_view,
     struct,
     time32,
     time64,
     timestamp,
-    TimeUnit,
-    Type,
+    uint8,
     uint16,
     uint32,
     uint64,
-    uint8,
 )
-from nanoarrow.array import array, Array
-from nanoarrow.array_stream import ArrayStream
 from nanoarrow.visitor import nulls_as_sentinel, nulls_forbid, nulls_separate
-from nanoarrow._version import __version__  # noqa: F401
 
 # Helps Sphinx automatically populate an API reference section
 __all__ = [

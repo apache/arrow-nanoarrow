@@ -404,7 +404,7 @@ class ToNullableSequenceConverter(ArrayViewVisitor):
         converter_cls=ToPyBufferConverter,
         handle_nulls: Union[Callable[[CBuffer, Sequence], Any], None] = None,
         *,
-        array_view=None
+        array_view=None,
     ):
         super().__init__(schema, array_view=array_view)
         self._converter = converter_cls(schema, array_view=self._array_view)

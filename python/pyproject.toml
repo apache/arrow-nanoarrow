@@ -62,8 +62,3 @@ filterwarnings = [
     'error:The global interpreter lock \(GIL\) has been enabled:RuntimeWarning',
 ]
 norecursedirs = "subprojects/arrow-nanoarrow"
-
-[tool.isort]
-known_first_party = ["nanoarrow"]
-multi_line_output = 3
-include_trailing_comma = true
