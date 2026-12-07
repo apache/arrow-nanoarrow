@@ -23,6 +23,7 @@ select = [
     "E",  # pycodestyle
     "F",  # pyflakes
     "I",  # isort
+    "PT", # flake8-pytest-style
     "W",  # pycodestyle
 ]
 
@@ -33,3 +34,6 @@ select = [
 
 [lint.isort]
 known-first-party = ["nanoarrow"]
+
+[lint.flake8-pytest-style]
+parametrize-names-type = "csv"

@@ -73,11 +73,12 @@ def test_c_array_from_old_pyarrow():
 
     assert list(c_array.view().buffer(1)) == [1, 2, 3]
 
+    not_array = pa.int32()
+    assert hasattr(not_array, "_export_to_c")
+
     # Make sure that this heuristic won't result in trying to import
     # something else that has an _export_to_c method
     with pytest.raises(TypeError, match="Can't resolve ArrayBuilder"):
-        not_array = pa.int32()
-        assert hasattr(not_array, "_export_to_c")
         na.c_array(not_array)
 
 
@@ -302,7 +303,10 @@ def test_c_array_from_iterable_string():
     assert len(array_view.buffer(2)) == 7
 
     # Check an item that is not a str()
-    with pytest.raises(ValueError):
+    with pytest.raises(
+        ValueError,
+        match="bad argument type for built-in operation",
+    ):
         na.c_array([b"1234"], na.string())
 
 
@@ -342,7 +346,10 @@ def test_c_array_from_iterable_bytes():
     assert len(array_view.buffer(1)) == 4
     assert len(array_view.buffer(2)) == 7
 
-    with pytest.raises(ValueError):
+    with pytest.raises(
+        ValueError,
+        match="a bytes-like object is required, not 'str'",
+    ):
         na.c_array(["1234"], na.binary())
 
     buf_not_bytes = na.c_buffer([1, 2, 3], na.int32())

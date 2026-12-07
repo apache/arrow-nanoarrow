@@ -55,7 +55,10 @@ def test_schema_create_c_schema():
     assert schema_metad.metadata[b"some key"] == b"some value"
     assert dict(schema_metad.metadata.items()) == {b"some key": b"some value"}
 
-    with pytest.raises(ValueError):
+    with pytest.raises(
+        ValueError,
+        match="params are only supported for obj of class Type",
+    ):
         na.Schema(schema_obj._c_schema, some_parameter="some_value")
 
 

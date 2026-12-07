@@ -48,7 +48,10 @@ def test_file_regex_replace():
 
         release_tools.file_regex_replace(r"something\s+", "nothing ", path)
 
-        with pytest.raises(ValueError):
+        with pytest.raises(
+            ValueError,
+            match="does not contain pattern 'text does not exist in file'",
+        ):
             release_tools.file_regex_replace("text does not exist in file", "", path)
 
 

@@ -42,7 +42,7 @@ def check_dlpack_export(view, expected_arr):
 
 
 @pytest.mark.parametrize(
-    ("value_type", "np_type"),
+    "value_type,np_type",
     [
         (na.uint8(), np.uint8),
         (na.uint16(), np.uint16),
