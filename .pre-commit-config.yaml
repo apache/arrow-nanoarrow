@@ -44,10 +44,10 @@ repos:
     rev: v0.17.6
     hooks:
     - id: ruff-check
-      types_or: [pyi, python]
+      types_or: [ python, pyi, jupyter, pyproject ]
       args: [--fix]
     - id: ruff-format
-      types_or: [pyi, python]
+      types_or: [ python, pyi, jupyter, markdown ]
   - repo: https://github.com/codespell-project/codespell
     rev: v2.4.3
     hooks:

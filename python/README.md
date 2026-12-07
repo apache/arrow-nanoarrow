@@ -335,7 +335,7 @@ Advanced users can create arrays directly from buffers using `c_array_from_buffe
 na.c_array_from_buffers(
     na.string(),
     2,
-    [None, na.c_buffer([0, 3, 6], na.int32()), b"abcdef"]
+    [None, na.c_buffer([0, 3, 6], na.int32()), b"abcdef"],
 )
 ```
 
