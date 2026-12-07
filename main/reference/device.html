@@ -560,7 +560,7 @@
 <dt class="sig sig-object cpp">
 <span class="target" id="group__nanoarrow__device_1gab8bb6aa620cd4a9a5cc2078921f6396f"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowDeviceArrayMoveToDevice</span> <span class="pre">(struct</span> <span class="pre">ArrowDeviceArray</span> <span class="pre">*src,</span> <span class="pre">struct</span> <span class="pre">ArrowDevice</span> <span class="pre">*device_dst,</span> <span class="pre">struct</span> <span class="pre">ArrowDeviceArray</span> <span class="pre">*dst)</span></span></dt>
 <dd><p>Move an <a class="reference internal" href="#struct_arrow_device_array"><span class="std std-ref">ArrowDeviceArray</span></a> to a device if possible. </p>
-<p>Will attempt to move a device array to a device without copying buffers. This may result in a device array with different performance charateristics than an array that was copied. Returns ENOTSUP if a zero-copy move between devices is not possible. </p>
+<p>Will attempt to move a device array to a device without copying buffers. This may result in a device array with different performance characteristics than an array that was copied. Returns ENOTSUP if a zero-copy move between devices is not possible. </p>
 </dd></dl>
 
 <dl class="cpp function">
