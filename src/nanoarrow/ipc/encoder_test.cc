@@ -1418,7 +1418,7 @@ struct DeferredCompressor {
   }
 
   struct ArrowIpcCompressor MakeCompressor() {
-    struct ArrowIpcCompressor compressor {};
+    struct ArrowIpcCompressor compressor{};
     compressor.compression_type = NANOARROW_IPC_COMPRESSION_TYPE_LZ4_FRAME;
     compressor.compress_add = &Add;
     compressor.compress_wait = &Wait;

@@ -20,6 +20,8 @@ import decimal
 import os
 
 import pytest
+
+import nanoarrow as na
 from nanoarrow.iterator import (
     ArrayViewBaseIterator,
     InvalidArrayWarning,
@@ -29,8 +31,6 @@ from nanoarrow.iterator import (
     iter_py,
     iter_tuples,
 )
-
-import nanoarrow as na
 
 
 def test_iterator_warnings():

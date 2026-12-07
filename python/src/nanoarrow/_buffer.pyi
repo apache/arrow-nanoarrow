@@ -15,8 +15,9 @@
 # specific language governing permissions and limitations
 # under the License.
 
-import nanoarrow._device
 from _typeshed import Incomplete
+
+import nanoarrow._device
 
 DEVICE_CPU: nanoarrow._device.Device
 

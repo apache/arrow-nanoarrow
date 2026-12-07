@@ -150,8 +150,6 @@ def register_extension(extension: Extension) -> Optional[Extension]:
     previously registered extension for that type if one exists
     (or ``None`` otherwise).
     """
-    global _global_extension_registry
-
     schema_view = c_schema_view(extension.get_schema())
     key = schema_view.extension_name
     prev = resolve_extension(schema_view)

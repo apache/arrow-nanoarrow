@@ -15,8 +15,9 @@
 # specific language governing permissions and limitations
 # under the License.
 
-from _typeshed import Incomplete
 from typing import ClassVar, Iterable, Mapping
+
+from _typeshed import Incomplete
 
 class CArrowTimeUnit:
     """

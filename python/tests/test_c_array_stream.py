@@ -16,9 +16,9 @@
 # under the License.
 
 import pytest
-from nanoarrow.c_array_stream import CArrayStream
 
 import nanoarrow as na
+from nanoarrow.c_array_stream import CArrayStream
 
 
 def test_c_array_stream_from_c_array_stream():

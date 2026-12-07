@@ -15,10 +15,10 @@
 # specific language governing permissions and limitations
 # under the License.
 import pytest
-from nanoarrow.c_buffer import CBuffer
 
 import nanoarrow as na
 from nanoarrow import visitor
+from nanoarrow.c_buffer import CBuffer
 
 
 def test_to_pylist():

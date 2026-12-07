@@ -356,7 +356,7 @@ ArrowErrorCode ArrowIpcWriterWriteArrayView(struct ArrowIpcWriter* writer,
     _NANOARROW_CHECK_RANGE(private->buffer.size_bytes, 0, INT32_MAX);
     struct ArrowIpcFileBlock block = {
         .offset = private->bytes_written,
-        .metadata_length = (int32_t) private->buffer.size_bytes,
+        .metadata_length = (int32_t)private->buffer.size_bytes,
         .body_length = private->body_buffer.size_bytes,
     };
     NANOARROW_RETURN_NOT_OK_WITH_ERROR(
@@ -414,7 +414,7 @@ ArrowErrorCode ArrowIpcWriterWriteDictionaryBatch(
     _NANOARROW_CHECK_RANGE(private->buffer.size_bytes, 0, INT32_MAX);
     struct ArrowIpcFileBlock block = {
         .offset = private->bytes_written,
-        .metadata_length = (int32_t) private->buffer.size_bytes,
+        .metadata_length = (int32_t)private->buffer.size_bytes,
         .body_length = private->body_buffer.size_bytes,
     };
     NANOARROW_RETURN_NOT_OK_WITH_ERROR(
@@ -642,7 +642,7 @@ ArrowErrorCode ArrowIpcWriterFinalizeFile(struct ArrowIpcWriter* writer,
       error);
 
   _NANOARROW_CHECK_RANGE(private->buffer.size_bytes, 0, INT32_MAX);
-  int32_t size = (int32_t) private->buffer.size_bytes;
+  int32_t size = (int32_t)private->buffer.size_bytes;
   // we don't pad the magic at the end of the file
   struct ArrowStringView unpadded_magic = ArrowCharView(NANOARROW_IPC_FILE_PADDED_MAGIC);
   NANOARROW_DCHECK(unpadded_magic.size_bytes == 6);

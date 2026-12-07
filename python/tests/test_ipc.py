@@ -21,9 +21,9 @@ import pathlib
 import tempfile
 
 import pytest
-from nanoarrow._utils import NanoarrowException
 
 import nanoarrow as na
+from nanoarrow._utils import NanoarrowException
 from nanoarrow.ipc import _EXAMPLE_IPC_SCHEMA, InputStream, StreamWriter
 
 

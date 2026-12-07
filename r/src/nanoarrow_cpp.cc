@@ -222,7 +222,7 @@ extern "C" SEXP nanoarrow_c_function_array_stream_get_next_on_other_thread(
   struct ArrowArrayStream* stream = nanoarrow_array_stream_from_xptr(array_stream_xptr);
   int result = 0;
   std::thread worker([&] {
-    struct ArrowArray out {};
+    struct ArrowArray out{};
     result = stream->get_next(stream, &out);
     if (out.release != nullptr) out.release(&out);
   });

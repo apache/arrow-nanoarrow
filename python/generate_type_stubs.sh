@@ -68,6 +68,7 @@ for source in "${sources[@]}"; do
   } > "$GENERATED_DIR/$stub"
 done
 black "$GENERATED_DIR"/*.pyi
+isort "$GENERATED_DIR"/*.pyi --resolve-all-configs
 
 # All .pyi files in this directory are generated. Remove stubs for deleted modules.
 rm -f -- ./*.pyi

@@ -15,9 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 
-from nanoarrow.c_schema import c_schema_view
-
 import nanoarrow as na
+from nanoarrow.c_schema import c_schema_view
 
 
 def test_schema_view_accessors_basic():

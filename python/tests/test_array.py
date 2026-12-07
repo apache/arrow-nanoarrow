@@ -17,9 +17,9 @@
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
-from nanoarrow.c_array_stream import CArrayStream
 
 import nanoarrow as na
+from nanoarrow.c_array_stream import CArrayStream
 
 
 def test_array_construct():

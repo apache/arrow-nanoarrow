@@ -19,6 +19,7 @@ import itertools
 from functools import cached_property
 from typing import Iterable, Tuple, Union
 
+from nanoarrow import _repr_utils
 from nanoarrow._array import CArray, CArrayView
 from nanoarrow._array_stream import CMaterializedArrayStream
 from nanoarrow._buffer import CBufferView
@@ -29,8 +30,6 @@ from nanoarrow.c_schema import c_schema
 from nanoarrow.iterator import iter_array_views, iter_py, iter_tuples
 from nanoarrow.schema import Schema, _schema_repr
 from nanoarrow.visitor import ArrayViewVisitable
-
-from nanoarrow import _repr_utils
 
 
 class Scalar:

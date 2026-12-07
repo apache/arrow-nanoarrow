@@ -15,8 +15,9 @@
 # specific language governing permissions and limitations
 # under the License.
 
-from _typeshed import Incomplete
 from enum import Enum as _Enum
+
+from _typeshed import Incomplete
 
 DEVICE_CPU: Device
 

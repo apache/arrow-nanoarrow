@@ -16,10 +16,10 @@
 # under the License.
 
 import pytest
-from nanoarrow.c_schema import c_schema_view
 
 import nanoarrow as na
 from nanoarrow import extension
+from nanoarrow.c_schema import c_schema_view
 
 
 def test_basic_extension():

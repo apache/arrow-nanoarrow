@@ -15,8 +15,10 @@
 # specific language governing permissions and limitations
 # under the License.
 
-from typing import Any, Iterable, Literal, Tuple, Union
+from collections.abc import Iterable
+from typing import Any, Literal, Optional, Tuple
 
+from nanoarrow import _types
 from nanoarrow._array import CArray, CArrayBuilder, CArrayView, CDeviceArray
 from nanoarrow._buffer import CBuffer, CBufferBuilder, NoneAwareWrapperIterator
 from nanoarrow._device import DEVICE_CPU, Device
@@ -25,8 +27,6 @@ from nanoarrow._utils import obj_is_buffer, obj_is_capsule
 from nanoarrow.c_buffer import c_buffer
 from nanoarrow.c_schema import c_schema, c_schema_view
 from nanoarrow.extension import resolve_extension
-
-from nanoarrow import _types
 
 
 def c_array(obj, schema=None) -> CArray:
@@ -201,9 +201,9 @@ def c_array_from_buffers(
     null_count: int = -1,
     offset: int = 0,
     children: Iterable[Any] = (),
-    validation_level: Literal[None, "full", "default", "minimal", "none"] = None,
+    validation_level: Optional[Literal["full", "default", "minimal", "none"]] = None,
     move: bool = False,
-    device: Union[Device, None] = None,
+    device: Optional[Device] = None,
 ) -> CArray:
     """Create an ArrowArray wrapper from components
 

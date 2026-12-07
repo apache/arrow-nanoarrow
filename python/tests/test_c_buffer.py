@@ -20,9 +20,9 @@ import sys
 from datetime import date, datetime, timezone
 
 import pytest
-from nanoarrow._buffer import CBuffer, CBufferBuilder
 
 import nanoarrow as na
+from nanoarrow._buffer import CBuffer, CBufferBuilder
 
 
 def test_buffer_invalid():

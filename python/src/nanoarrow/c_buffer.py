@@ -15,11 +15,10 @@
 # specific language governing permissions and limitations
 # under the License.
 
+from nanoarrow import _types
 from nanoarrow._buffer import CBuffer, CBufferBuilder
 from nanoarrow._utils import obj_is_buffer
 from nanoarrow.c_schema import c_schema_view
-
-from nanoarrow import _types
 
 
 def c_buffer(obj, schema=None) -> CBuffer:

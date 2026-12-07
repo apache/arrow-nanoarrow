@@ -16,11 +16,11 @@
 # under the License.
 
 import pytest
+
+import nanoarrow as na
 from nanoarrow.c_array import allocate_c_array
 from nanoarrow.c_array_stream import allocate_c_array_stream
 from nanoarrow.c_schema import allocate_c_schema
-
-import nanoarrow as na
 
 pa = pytest.importorskip("pyarrow")
 

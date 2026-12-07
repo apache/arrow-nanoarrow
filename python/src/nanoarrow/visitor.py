@@ -17,6 +17,7 @@
 
 from typing import Any, Callable, List, Sequence, Tuple, Union
 
+from nanoarrow import _types
 from nanoarrow._array import CArrayView
 from nanoarrow._buffer import CBuffer, CBufferBuilder
 from nanoarrow.c_array_stream import c_array_stream
@@ -24,8 +25,6 @@ from nanoarrow.c_schema import c_schema_view
 from nanoarrow.extension import resolve_extension
 from nanoarrow.iterator import ArrayViewBaseIterator, PyIterator
 from nanoarrow.schema import Type
-
-from nanoarrow import _types
 
 
 class ArrayViewVisitable:
