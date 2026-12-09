@@ -21,7 +21,12 @@ from typing import Any, Literal, Optional, Tuple
 
 from nanoarrow import _types
 from nanoarrow._array import CArray, CArrayBuilder, CArrayView, CDeviceArray
-from nanoarrow._buffer import CBuffer, CBufferBuilder, NoneAwareWrapperIterator
+from nanoarrow._buffer import (
+    CBuffer,
+    CBufferBuilder,
+    DateToStorageIterator,
+    NoneAwareWrapperIterator,
+)
 from nanoarrow._device import DEVICE_CPU, Device
 from nanoarrow._schema import CSchema, CSchemaBuilder
 from nanoarrow._utils import obj_is_buffer, obj_is_capsule
@@ -608,22 +613,8 @@ class ArrayFromIterableBuilder(ArrayBuilder):
         self._c_builder.set_offset(0)
 
     def _convert_dates(self, obj: Iterable) -> Iterable:
-        from datetime import date, datetime
-
-        epoch_ordinal = date(1970, 1, 1).toordinal()
         scale = 1 if self._schema_view.type_id == _types.DATE32 else 86_400_000
-
-        for item in obj:
-            if isinstance(item, datetime):
-                msg = (
-                    f"Can't convert datetime.datetime to {self._schema_view.type}; "
-                    "use .date() to convert it to a datetime.date first"
-                )
-                raise TypeError(msg)
-            elif isinstance(item, date):
-                yield (item.toordinal() - epoch_ordinal) * scale
-            else:
-                yield item
+        return DateToStorageIterator(obj, scale, self._schema_view.type)
 
     def _append_using_buffer_builder(self, obj: Iterable) -> None:
         builder = CBufferBuilder()
