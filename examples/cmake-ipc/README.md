@@ -63,7 +63,8 @@ runtime library paths.
 If IPC was built with Zstandard or LZ4 support, package discovery also resolves
 those codec dependencies. Install their development packages alongside nanoarrow;
 use `CMAKE_PREFIX_PATH` when they are in a separate prefix. LZ4 can be discovered
-through its CMake config package or through pkg-config (`liblz4`).
+through its CMake config package, a `Findlz4.cmake` module on `CMAKE_MODULE_PATH`,
+or through pkg-config (`liblz4`).
 
 Meson installations provide pkg-config metadata, which CMake consumers can use:
 

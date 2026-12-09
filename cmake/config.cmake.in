@@ -64,7 +64,7 @@ endif()
 if("@NANOARROW_IPC@"
    AND "@NANOARROW_IPC_WITH_LZ4@"
    AND NOT TARGET lz4::lz4)
-  find_package(lz4 CONFIG QUIET)
+  find_package(lz4 QUIET)
   if(NOT TARGET lz4::lz4)
     find_dependency(PkgConfig)
     pkg_check_modules(nanoarrow_lz4 QUIET IMPORTED_TARGET liblz4)

@@ -149,8 +149,31 @@ set(NANOARROW_TEST_ZSTD_MODULE TRUE)
                 "-DEXPECT_ZSTD_MODULE=ON",
             )
         if lz4:
-            # Exercise both dependency styles used by package managers, while
-            # linking the real system LZ4 implementation in either case.
+            # Exercise all dependency styles used by package managers, while
+            # linking the real system LZ4 implementation in each case.
+            module = root / (name + "-lz4-module")
+            module.mkdir()
+            (module / "Findlz4.cmake").write_text(
+                """find_package(PkgConfig REQUIRED)
+pkg_check_modules(TEST_LZ4 REQUIRED IMPORTED_TARGET liblz4)
+add_library(lz4::lz4 INTERFACE IMPORTED)
+target_link_libraries(lz4::lz4 INTERFACE PkgConfig::TEST_LZ4)
+set(lz4_FOUND TRUE)
+set(NANOARROW_TEST_LZ4_MODULE TRUE)
+""",
+                encoding="utf-8",
+            )
+            consume_installed(
+                root,
+                consumer,
+                relocated,
+                name + "-lz4-module-consumer",
+                2 + int(zstd),
+                "-DTEST_BUILD_TYPE=static",
+                f"-DCMAKE_MODULE_PATH={module}",
+                "-DCMAKE_FIND_PACKAGE_PREFER_CONFIG=OFF",
+                "-DEXPECT_LZ4_MODULE=ON",
+            )
             consume_installed(
                 root,
                 consumer,
