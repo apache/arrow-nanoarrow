@@ -73,6 +73,9 @@ cdef extern from "nanoarrow/nanoarrow_ipc.h" nogil:
     ArrowErrorCode ArrowIpcWriterWriteArrayView(ArrowIpcWriter* writer,
                                                 const ArrowArrayView* in_,
                                                 ArrowError* error)
+    ArrowErrorCode ArrowIpcWriterWriteArrayViewWithDictionaries(ArrowIpcWriter* writer,
+                                                                const ArrowArrayView* in_,
+                                                                ArrowError* error)
 
     ArrowErrorCode ArrowIpcWriterWriteArrayStream(ArrowIpcWriter* writer,
                                                   ArrowArrayStream* in_,
@@ -324,8 +327,10 @@ cdef class CIpcWriter:
 
     def write_array_view(self, CArrayView array_view):
         cdef Error error = Error()
-        cdef int code = ArrowIpcWriterWriteArrayView(&self._writer, array_view._ptr, &error.c_error)
-        error.raise_message_not_ok("ArrowIpcWriterWriteArrayView()", code)
+        cdef int code = ArrowIpcWriterWriteArrayViewWithDictionaries(
+            &self._writer, array_view._ptr, &error.c_error
+        )
+        error.raise_message_not_ok("ArrowIpcWriterWriteArrayViewWithDictionaries()", code)
 
     def write_array_stream(self, uintptr_t stream_addr):
         cdef ArrowArrayStream* array_stream = <ArrowArrayStream*>stream_addr
