@@ -18,6 +18,7 @@
 import pytest
 
 import nanoarrow as na
+from nanoarrow._schema import CSchemaBuilder
 
 
 def test_type_schema_protocol():
@@ -209,6 +210,23 @@ def test_schema_fixed_size_list():
     assert schema_obj.type == na.Type.FIXED_SIZE_LIST
     assert schema_obj.value_type.type == na.Type.NULL
     assert schema_obj.list_size == 123
+
+
+@pytest.mark.parametrize(
+    "format,type_name",
+    [("+vl", "LIST_VIEW"), ("+vL", "LARGE_LIST_VIEW")],
+)
+def test_schema_list_view(format, type_name):
+    c_schema = (
+        CSchemaBuilder.allocate()
+        .set_format(format)
+        .allocate_children(1)
+        .set_child(0, "item", na.c_schema(na.int32()))
+        .finish()
+    )
+    schema_obj = na.Schema(c_schema)
+    assert schema_obj.type == na.Type[type_name]
+    assert schema_obj.value_type.type == na.Type.INT32
 
 
 def test_schema_map():

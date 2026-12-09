@@ -81,6 +81,8 @@ class Type(enum.Enum):
     RUN_END_ENCODED = int(_types.RUN_END_ENCODED)
     BINARY_VIEW = int(_types.BINARY_VIEW)
     STRING_VIEW = int(_types.STRING_VIEW)
+    LIST_VIEW = int(_types.LIST_VIEW)
+    LARGE_LIST_VIEW = int(_types.LARGE_LIST_VIEW)
 
     def __arrow_c_schema__(self):
         # This will only work for parameter-free types
@@ -426,6 +428,8 @@ class Schema:
             _types.LIST,
             _types.LARGE_LIST,
             _types.FIXED_SIZE_LIST,
+            _types.LIST_VIEW,
+            _types.LARGE_LIST_VIEW,
         ):
             return self.field(0)
         elif self._c_schema_view.type_id == _types.MAP:
