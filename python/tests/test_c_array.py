@@ -292,6 +292,47 @@ def test_c_array_from_iterable_empty():
     assert len(array_view.buffer(2)) == 0
 
 
+def test_c_array_from_iterable_fixed_size_list():
+    schema = na.fixed_size_list(na.int32(), 2)
+    arr = na.c_array(iter([iter([1, None]), None, range(2, 4)]), schema)
+    assert arr.null_count == 1
+    assert arr.child(0).length == 6
+    assert na.Array(arr).to_pylist() == [[1, None], None, [2, 3]]
+    assert na.Array(na.c_array(iter(()), schema)).to_pylist() == []
+
+
+def test_c_array_from_iterable_nested_fixed_size_list():
+    schema = na.fixed_size_list(na.fixed_size_list(na.string(nullable=False), 2), 1)
+    assert na.array([None, [None], [["a", "b"]]], schema).to_pylist() == [
+        None,
+        [None],
+        [["a", "b"]],
+    ]
+
+
+def test_c_array_from_iterable_zero_width_fixed_size_list():
+    rows = [[]] * 8 + [None, []]
+    arr = na.c_array(iter(rows), na.fixed_size_list(na.int32(), 0))
+    assert arr.child(0).length == 0
+    assert arr.null_count == 1
+    assert na.Array(arr).to_pylist() == rows
+
+
+@pytest.mark.parametrize("row", [[1], [1, 2, 3]])
+def test_c_array_from_iterable_fixed_size_list_wrong_length(row):
+    with pytest.raises(ValueError, match="Expected 2 items"):
+        na.c_array([iter(row)], na.fixed_size_list(na.int32(), 2))
+
+
+def test_c_array_from_iterable_fixed_size_list_non_nullable():
+    schema = na.fixed_size_list(na.int32(nullable=False), 2)
+    assert na.array([None, [1, 2]], schema).to_pylist() == [None, [1, 2]]
+    with pytest.raises(ValueError, match="non-nullable list item"):
+        na.c_array([[1, None]], schema)
+    with pytest.raises(ValueError, match="non-nullable fixed-size list"):
+        na.c_array([None], na.fixed_size_list(na.int32(), 2, nullable=False))
+
+
 def test_c_array_from_iterable_string():
     string = na.c_array(["abc", None, "defg"], na.string())
     assert string.length == 3
