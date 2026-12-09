@@ -240,6 +240,33 @@ def test_writer_serialize_stream():
     assert (schema_and_array_bytes + end_of_stream_bytes) == serialized_bytes
 
 
+def test_writer_write_stream_dictionary():
+    pa = pytest.importorskip("pyarrow")
+
+    col = pa.array(["a", None, "b", "a"]).dictionary_encode()
+    batch = pa.record_batch({"col": col})
+    expected = pa.Table.from_batches([batch])
+
+    out = io.BytesIO()
+    with StreamWriter.from_writable(out) as writer:
+        writer.write_stream(batch)
+    write_stream_bytes = out.getvalue()
+
+    out = io.BytesIO()
+    StreamWriter.from_writable(out).serialize_stream(batch)
+    assert write_stream_bytes == out.getvalue()
+
+    stream = na.ArrayStream(InputStream.from_readable(write_stream_bytes))
+    assert stream.read_all().child(0).to_pylist() == ["a", None, "b", "a"]
+    assert pa.ipc.open_stream(write_stream_bytes).read_all() == expected
+
+    # Array.serialize() also goes through write_stream()
+    schema_and_array_bytes = (
+        na.Schema(batch.schema).serialize() + na.Array(batch).serialize()
+    )
+    assert pa.ipc.open_stream(schema_and_array_bytes).read_all() == expected
+
+
 def test_writer_python_exception_on_write():
     class ExtraordinarilyInconvenientFile:
         def write(self, *args, **kwargs):
