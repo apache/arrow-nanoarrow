@@ -67,8 +67,9 @@ for source in "${sources[@]}"; do
     cat "$GENERATED_DIR/raw/$stub"
   } > "$GENERATED_DIR/$stub"
 done
-black "$GENERATED_DIR"/*.pyi
-isort "$GENERATED_DIR"/*.pyi --resolve-all-configs
+RUFF_CONFIG="$SOURCE_DIR/../.ruff.toml"
+ruff check --config "$RUFF_CONFIG" --fix "$GENERATED_DIR"/*.pyi
+ruff format --config "$RUFF_CONFIG" "$GENERATED_DIR"/*.pyi
 
 # All .pyi files in this directory are generated. Remove stubs for deleted modules.
 rm -f -- ./*.pyi

@@ -15,8 +15,7 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# Keep Black in sync with .pre-commit-config.yaml.
-black==26.10.1
-isort==9.0.2
+# Keep Ruff in sync with .pre-commit-config.yaml.
+ruff==0.17.6
 Cython==3.3.1
 mypy==2.4.1

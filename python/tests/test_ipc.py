@@ -131,7 +131,6 @@ def test_ipc_stream_python_exception_on_read():
 def test_ipc_stream_error_on_read():
     with io.BytesIO(InputStream.example_bytes()[:100]) as f:
         with InputStream.from_readable(f) as input:
-
             with pytest.raises(
                 NanoarrowException,
                 match="Expected >= 280 bytes of remaining data",

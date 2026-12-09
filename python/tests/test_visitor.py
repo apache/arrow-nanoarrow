@@ -189,7 +189,7 @@ def test_nulls_forbid():
 
     forbid_nulls = visitor.nulls_forbid()
     assert forbid_nulls(None, data) is data
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Null present with null_handler"):
         forbid_nulls(is_valid_non_empty, data)
 
 

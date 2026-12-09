@@ -210,7 +210,9 @@ def test_c_schema_assert_type_equal():
         assert_type_equal(int32, string, check_nullability=False)
 
     assert_type_equal(nn_string, string, check_nullability=False)
-    with pytest.raises(ValueError):
+
+    msg = "Expected schema\n  'string'\nbut got\n  'string'"
+    with pytest.raises(ValueError, match=msg):
         assert_type_equal(nn_string, string, check_nullability=True)
 
 

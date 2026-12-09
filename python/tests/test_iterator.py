@@ -39,8 +39,8 @@ def test_iterator_warnings():
         ArrayViewBaseIterator(na.int32())._warn("something", LossyConversionWarning)
 
     msg_named = "some_colname <int32>: something"
+    iterator = ArrayViewBaseIterator(na.Schema(na.Type.INT32, name="some_colname"))
     with pytest.warns(LossyConversionWarning, match=msg_named):
-        iterator = ArrayViewBaseIterator(na.Schema(na.Type.INT32, name="some_colname"))
         iterator._warn("something", LossyConversionWarning)
 
 
