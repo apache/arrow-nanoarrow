@@ -58,7 +58,7 @@ endif()
 # Static IPC exports retain private codec dependencies in their link interface.
 include(CMakeFindDependencyMacro)
 if("@NANOARROW_IPC@" AND "@NANOARROW_IPC_WITH_ZSTD@")
-  find_dependency(zstd CONFIG)
+  find_dependency(zstd)
 endif()
 
 if("@NANOARROW_IPC@"

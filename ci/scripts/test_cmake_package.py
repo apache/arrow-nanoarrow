@@ -118,6 +118,36 @@ def test_codecs(source, root, consumer):
                 int(zstd) + 2 * int(lz4),
                 f"-DTEST_BUILD_TYPE={linkage}",
             )
+        if zstd:
+            # Match the producer's support for Findzstd.cmake modules. Assert
+            # module discovery even when a system zstdConfig.cmake is available.
+            module = root / (name + "-zstd-module")
+            module.mkdir()
+            (module / "Findzstd.cmake").write_text(
+                """find_package(PkgConfig REQUIRED)
+pkg_check_modules(TEST_ZSTD REQUIRED IMPORTED_TARGET libzstd)
+foreach(target zstd::libzstd_static zstd::libzstd_shared zstd::libzstd)
+  if(NOT TARGET ${target})
+    add_library(${target} INTERFACE IMPORTED)
+    target_link_libraries(${target} INTERFACE PkgConfig::TEST_ZSTD)
+  endif()
+endforeach()
+set(zstd_FOUND TRUE)
+set(NANOARROW_TEST_ZSTD_MODULE TRUE)
+""",
+                encoding="utf-8",
+            )
+            consume_installed(
+                root,
+                consumer,
+                relocated,
+                name + "-module",
+                1 + 2 * int(lz4),
+                "-DTEST_BUILD_TYPE=static",
+                f"-DCMAKE_MODULE_PATH={module}",
+                "-DCMAKE_FIND_PACKAGE_PREFER_CONFIG=OFF",
+                "-DEXPECT_ZSTD_MODULE=ON",
+            )
         if lz4:
             # Exercise both dependency styles used by package managers, while
             # linking the real system LZ4 implementation in either case.
