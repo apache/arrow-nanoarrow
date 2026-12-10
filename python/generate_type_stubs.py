@@ -192,6 +192,7 @@ _CIMPORTS = {
         "nanoarrow._array": ["CArray"],
         "nanoarrow._schema": ["CSchema"],
     },
+    "nanoarrow._buffer": {"nanoarrow._device": ["Device"]},
 }
 
 
