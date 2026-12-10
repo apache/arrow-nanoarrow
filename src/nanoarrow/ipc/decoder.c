@@ -1692,6 +1692,22 @@ ArrowErrorCode ArrowIpcDecoderPeekHeader(struct ArrowIpcDecoder* decoder,
   return NANOARROW_OK;
 }
 
+static ArrowErrorCode ArrowIpcDecoderReadMessageFields(struct ArrowIpcDecoder* decoder,
+                                                       ns(Message_table_t) message,
+                                                       struct ArrowError* error) {
+  int64_t body_size_bytes = ns(Message_bodyLength(message));
+  if (body_size_bytes < 0) {
+    ArrowErrorSet(error, "Expected nonnegative message body length but found %" PRId64,
+                  body_size_bytes);
+    return EINVAL;
+  }
+
+  decoder->body_size_bytes = body_size_bytes;
+  decoder->metadata_version = ns(Message_version(message));
+  decoder->message_type = ns(Message_header_type(message));
+  return NANOARROW_OK;
+}
+
 ArrowErrorCode ArrowIpcDecoderVerifyHeader(struct ArrowIpcDecoder* decoder,
                                            struct ArrowBufferView data,
                                            struct ArrowError* error) {
@@ -1725,9 +1741,7 @@ ArrowErrorCode ArrowIpcDecoderVerifyHeader(struct ArrowIpcDecoder* decoder,
 
   // Read some basic information from the message
   ns(Message_table_t) message = ns(Message_as_root(data.data.as_uint8));
-  decoder->metadata_version = ns(Message_version(message));
-  decoder->message_type = ns(Message_header_type(message));
-  decoder->body_size_bytes = ns(Message_bodyLength(message));
+  NANOARROW_RETURN_NOT_OK(ArrowIpcDecoderReadMessageFields(decoder, message, error));
 
   private_data->last_message = ns(Message_header_get(message));
   private_data->last_message_metadata = ns(Message_custom_metadata(message));
@@ -1849,10 +1863,8 @@ ArrowErrorCode ArrowIpcDecoderDecodeHeader(struct ArrowIpcDecoder* decoder,
   }
 
   // Read some basic information from the message
-  decoder->metadata_version = ns(Message_version(message));
-  ns(MessageHeader_union_type_t) message_type = ns(Message_header_type(message));
-  decoder->message_type = message_type;
-  decoder->body_size_bytes = ns(Message_bodyLength(message));
+  NANOARROW_RETURN_NOT_OK(ArrowIpcDecoderReadMessageFields(decoder, message, error));
+  ns(MessageHeader_union_type_t) message_type = decoder->message_type;
 
   switch (decoder->metadata_version) {
     case ns(MetadataVersion_V4):
