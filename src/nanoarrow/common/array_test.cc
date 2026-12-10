@@ -1090,6 +1090,22 @@ TEST(ArrayTest, ArrayTestAppendToBoolArray) {
   ArrowArrayRelease(&array);
 }
 
+TEST(ArrayTest, ArrayTestAppendBoolAcrossBytes) {
+  nanoarrow::UniqueArray array;
+  ASSERT_EQ(ArrowArrayInitFromType(array.get(), NANOARROW_TYPE_BOOL), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayStartAppending(array.get()), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayReserve(array.get(), 17), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayAppendInt(array.get(), 1), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayAppendNull(array.get(), 8), NANOARROW_OK);
+  EXPECT_EQ(ArrowArrayBuffer(array.get(), 1)->size_bytes, 2);
+  ASSERT_EQ(ArrowArrayAppendEmpty(array.get(), 8), NANOARROW_OK);
+  EXPECT_EQ(ArrowArrayBuffer(array.get(), 1)->size_bytes, 3);
+  ASSERT_EQ(ArrowArrayFinishBuildingDefault(array.get(), nullptr), NANOARROW_OK);
+  EXPECT_EQ(array->length, 17);
+  EXPECT_EQ(array->null_count, 8);
+  EXPECT_EQ(ArrowArrayBuffer(array.get(), 1)->data[0], 1);
+}
+
 TEST(ArrayTest, ArrayTestAppendToLargeStringArray) {
   struct ArrowArray array;
 
