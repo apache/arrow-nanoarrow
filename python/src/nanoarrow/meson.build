@@ -70,6 +70,10 @@ cython_args = [
     # threads, are guarded with cython.pymutex or cython.critical_section; see
     # tests/test_threading.py.
     '-Xfreethreading_compatible=True',
+    # Cython properties keep no annotations at runtime, so the type stubs read
+    # their types from the signature embedded in the docstring.
+    '-Xembedsignature=True',
+    '-Xembedsignature.format=python',
 ]
 if get_option('debug')
     cython_args += ['--gdb']

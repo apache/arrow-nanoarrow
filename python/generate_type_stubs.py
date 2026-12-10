@@ -16,13 +16,34 @@
 # under the License.
 
 import inspect
+import re
 import sys
 from enum import Enum, IntEnum
 from pathlib import Path
 
 from mypy.stubdoc import ArgSig, FunctionSig
 from mypy.stubgenc import InspectionStubGenerator
+from mypy.stubutil import FunctionContext
 from mypy.util import quote_docstring
+
+# Cython's embedsignature directive prepends a one-line signature to docstrings:
+# "name(args) -> type" for functions and "name: type" for properties.
+_EMBEDDED_SIGNATURE = re.compile(r"\w+(?:\(.*\)(?: -> .*)?|: (?P<type>.+))(?:\n\n?|\Z)")
+
+
+def _split_embedded_signature(docstring):
+    """Return (property type or None, docstring without the signature line)."""
+    match = _EMBEDDED_SIGNATURE.match(docstring or "")
+    if match is None:
+        return None, docstring
+
+    # Cython dedents the docstring it embeds into, which drops or leaves trailing
+    # whitespace depending on the original. Put a multi-line docstring's closing
+    # quotes on their own line.
+    docstring = docstring[match.end() :].rstrip()
+    if "\n" in docstring:
+        docstring += "\n"
+    return match.group("type"), docstring or None
 
 
 def _is_cython_function(value):
@@ -48,6 +69,64 @@ class CythonStubGenerator(InspectionStubGenerator):
 
     def is_function(self, value):
         return _is_cython_function(value) or super().is_function(value)
+
+    def get_sig_generators(self):
+        # Signatures come from get_default_function_sig(), which reads the
+        # annotations Cython keeps on functions. The signatures embedded in
+        # docstrings are the same text without the import information.
+        return []
+
+    def _indent_docstring(self, docstring):
+        # An empty result is falsy, so stubgen writes `...` instead of a docstring.
+        _, docstring = _split_embedded_signature(docstring)
+        return super()._indent_docstring(docstring) if docstring else ""
+
+    def generate_property_stub(
+        self,
+        name,
+        raw_obj,
+        obj,
+        static_properties,
+        rw_properties,
+        ro_properties,
+        class_info=None,
+    ):
+        prop_type, docstring = _split_embedded_signature(raw_obj.__doc__)
+        if prop_type is None:
+            return super().generate_property_stub(
+                name,
+                raw_obj,
+                obj,
+                static_properties,
+                rw_properties,
+                ro_properties,
+                class_info,
+            )
+
+        # Only `@property def` gets an embedded type, and nanoarrow defines no
+        # setters, so these properties are read-only.
+        ctx = FunctionContext(
+            self.module_name,
+            name,
+            docstring=docstring,
+            class_info=class_info,
+        )
+        if self.is_private_name(name, ctx.fullname) or self.is_not_in_all(name):
+            return
+
+        self.record_name(name)
+        sig = FunctionSig(
+            name,
+            [ArgSig("self")],
+            self.strip_or_import(prop_type),
+            docstring=self._indent_docstring(docstring) if docstring else None,
+        )
+        ro_properties.append(f"{self._indent}@property")
+        ro_properties.append(
+            sig.format_sig(
+                indent=self._indent, include_docstrings=self._include_docstrings
+            )
+        )
 
     def generate_class_stub(self, class_name, cls, output, parent_class=None):
         if not issubclass(cls, Enum):
@@ -102,13 +181,21 @@ class CythonStubGenerator(InspectionStubGenerator):
         return FunctionSig(ctx.name, args, _annotation(sig.return_annotation))
 
 
+# C imports are not visible to stubgen's Python import inspection, so list the
+# cimported names that appear in each module's annotations.
+_CIMPORTS = {
+    "nanoarrow._array": {"nanoarrow._schema": ["CSchema"]},
+    "nanoarrow._array_stream": {
+        "nanoarrow._array": ["CArray"],
+        "nanoarrow._schema": ["CSchema"],
+    },
+}
+
+
 def main(output_dir, modules):
     for module in modules:
         generator = CythonStubGenerator(module, modules, include_docstrings=True)
-        # C imports are not visible to stubgen's Python import inspection.
-        if module == "nanoarrow._array_stream":
-            generator.known_imports["nanoarrow._array"] = ["CArray"]
-            generator.known_imports["nanoarrow._schema"] = ["CSchema"]
+        generator.known_imports.update(_CIMPORTS.get(module, {}))
         generator.generate_module()
         path = output_dir / f"{module.rsplit('.', 1)[1]}.pyi"
         path.write_text(generator.output(), encoding="utf-8")

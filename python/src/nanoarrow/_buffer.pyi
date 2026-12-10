@@ -134,7 +134,8 @@ class CBufferBuilder:
         """
     def reserve_bytes(self, additional_bytes):
         """Ensure that the underlying buffer has space for ``additional_bytes``
-        more bytes to be written"""
+        more bytes to be written
+        """
     def set_data_type(self, type_id, element_size_bits=...):
         """Set the data type used to interpret elements in :meth:`write_elements`."""
     def set_format(self, format):
@@ -201,8 +202,7 @@ class CBufferView:
     def __buffer__(self, *args, **kwargs):
         """Return a buffer object that exposes the underlying memory of the object."""
     def __dlpack__(self, stream=...):
-        """
-        Export CBufferView as a DLPack capsule.
+        """Export CBufferView as a DLPack capsule.
 
         Parameters
         ----------
@@ -217,8 +217,7 @@ class CBufferView:
             A DLPack capsule for the array, pointing to a DLManagedTensor.
         """
     def __dlpack_device__(self):
-        """
-        Return the DLPack device tuple this CBufferView resides on.
+        """Return the DLPack device tuple this CBufferView resides on.
 
         Returns
         -------
@@ -252,7 +251,8 @@ class NoneAwareWrapperIterator:
         """Create and return a new object.  See help(type) for accurate signature."""
     def finish(self):
         """Obtain the total count, null count, and validity bitmap after
-        consuming this iterable."""
+        consuming this iterable.
+        """
     def reserve(self, additional_elements): ...
     def __iter__(self):
         """Implement iter(self)."""
