@@ -64,6 +64,13 @@ struct ArrowIpcEncoderPrivate {
   // Compressed copies of those buffers (reused between messages)
   struct ArrowBuffer* compressed_buffers;
   int64_t n_compressed_buffers;
+  // Copies of the parts of sliced arrays that cannot be referenced in place (reused
+  // between messages): bitmaps that do not start on a byte boundary and offsets that
+  // do not start at zero
+  struct ArrowBuffer* slice_buffers;
+  int64_t n_slice_buffers;
+  // The number of slice_buffers used by the message being encoded
+  int64_t n_slice_buffers_used;
 };
 
 ArrowErrorCode ArrowIpcEncoderInit(struct ArrowIpcEncoder* encoder) {
@@ -91,6 +98,9 @@ ArrowErrorCode ArrowIpcEncoderInit(struct ArrowIpcEncoder* encoder) {
   ArrowBufferInit(&private->variadic_buffer_counts);
   private->compressed_buffers = NULL;
   private->n_compressed_buffers = 0;
+  private->slice_buffers = NULL;
+  private->n_slice_buffers = 0;
+  private->n_slice_buffers_used = 0;
   return NANOARROW_OK;
 }
 
@@ -113,6 +123,10 @@ void ArrowIpcEncoderReset(struct ArrowIpcEncoder* encoder) {
       ArrowBufferReset(&private->compressed_buffers[i]);
     }
     ArrowFree(private->compressed_buffers);
+    for (int64_t i = 0; i < private->n_slice_buffers; i++) {
+      ArrowBufferReset(&private->slice_buffers[i]);
+    }
+    ArrowFree(private->slice_buffers);
     ArrowFree(private);
   }
   memset(encoder, 0, sizeof(struct ArrowIpcEncoder));
@@ -993,20 +1007,366 @@ static ArrowErrorCode ArrowIpcEncoderEncodeBodyCompression(
 // One zero offset, large enough for either 32- or 64-bit offsets
 static const int64_t kZeroOffsets[1] = {0};
 
-// Collect the node and buffer views of an array to be encoded
+// Return storage for size_bytes bytes that stays valid until the next message is
+// encoded, for a copy of part of a sliced array
+static ArrowErrorCode ArrowIpcEncoderAllocateSliceBuffer(
+    struct ArrowIpcEncoderPrivate* private, int64_t size_bytes, uint8_t** out,
+    struct ArrowError* error) {
+  if (private->n_slice_buffers_used == private->n_slice_buffers) {
+    int64_t n = private->n_slice_buffers == 0 ? 4 : private->n_slice_buffers * 2;
+    struct ArrowBuffer* buffers =
+        (struct ArrowBuffer*)ArrowMalloc(n * sizeof(struct ArrowBuffer));
+    if (buffers == NULL) {
+      ArrowErrorSet(error, "Failed to allocate buffers for a sliced array");
+      return ENOMEM;
+    }
+
+    if (private->n_slice_buffers > 0) {
+      memcpy(buffers, private->slice_buffers,
+             _ArrowInt64ToSizeT(private->n_slice_buffers) * sizeof(struct ArrowBuffer));
+      ArrowFree(private->slice_buffers);
+    }
+    for (int64_t i = private->n_slice_buffers; i < n; i++) {
+      ArrowBufferInit(&buffers[i]);
+    }
+
+    private->slice_buffers = buffers;
+    private->n_slice_buffers = n;
+  }
+
+  struct ArrowBuffer* buffer = &private->slice_buffers[private->n_slice_buffers_used];
+  NANOARROW_RETURN_NOT_OK_WITH_ERROR(ArrowBufferResize(buffer, size_bytes, 0), error);
+  private->n_slice_buffers_used++;
+  *out = buffer->data;
+  return NANOARROW_OK;
+}
+
+// The number of bytes holding bits [0, n_bits) for n_bits >= 0, without the overflow
+// of (n_bits + 7) / 8 near INT64_MAX
+static int64_t ArrowIpcEncoderBytesForBits(int64_t n_bits) {
+  return n_bits / 8 + (n_bits % 8 != 0);
+}
+
+// A view of bits [offset, offset + length) of a bitmap as a bitmap that starts at bit
+// zero: in place when offset is a multiple of 8, otherwise a shifted copy. The caller
+// has checked that bits holds at least ArrowIpcEncoderBytesForBits(offset + length)
+// bytes.
+static ArrowErrorCode ArrowIpcEncoderSliceBitmap(struct ArrowIpcEncoderPrivate* private,
+                                                 const uint8_t* bits, int64_t offset,
+                                                 int64_t length,
+                                                 struct ArrowBufferView* out,
+                                                 struct ArrowError* error) {
+  int64_t size_bytes = ArrowIpcEncoderBytesForBits(length);
+  if (bits == NULL || size_bytes == 0) {
+    out->data.as_uint8 = bits;
+    out->size_bytes = 0;
+    return NANOARROW_OK;
+  }
+
+  if (offset % 8 == 0) {
+    out->data.as_uint8 = bits + offset / 8;
+    out->size_bytes = size_bytes;
+    return NANOARROW_OK;
+  }
+
+  uint8_t* copy;
+  NANOARROW_RETURN_NOT_OK(
+      ArrowIpcEncoderAllocateSliceBuffer(private, size_bytes, &copy, error));
+  const uint8_t* src = bits + offset / 8;
+  const int64_t src_size_bytes =
+      ArrowIpcEncoderBytesForBits(offset + length) - offset / 8;
+  const int shift = (int)(offset % 8);
+  for (int64_t i = 0; i < size_bytes; i++) {
+    uint8_t byte = (uint8_t)(src[i] >> shift);
+    if (i + 1 < src_size_bytes) {
+      byte |= (uint8_t)(src[i + 1] << (8 - shift));
+    }
+    copy[i] = byte;
+  }
+
+  // Leave the bits after the end of the slice unset
+  if (length % 8 != 0) {
+    copy[size_bytes - 1] &= (uint8_t)((1U << (length % 8)) - 1);
+  }
+
+  out->data.as_uint8 = copy;
+  out->size_bytes = size_bytes;
+  return NANOARROW_OK;
+}
+
+// The range of values (or of child elements) that elements [offset, offset + length) of
+// an array with an offsets buffer refer to. Validating an array view at the default
+// level checks only its first and last offsets, so the two a slice uses are checked
+// here against the values (or child elements) they must stay within.
+static ArrowErrorCode ArrowIpcEncoderValueRange(const struct ArrowArrayView* array_view,
+                                                int64_t offset, int64_t length,
+                                                int64_t* first, int64_t* last,
+                                                struct ArrowError* error) {
+  if (length == 0) {
+    *first = 0;
+    *last = 0;
+    return NANOARROW_OK;
+  }
+
+  // The caller has checked that [offset, offset + length) lies within the elements the
+  // array's buffers were sized for (so offset + length does not overflow); the offsets
+  // buffer must hold one more offset than that
+  const int64_t offset_size_bytes = array_view->layout.element_size_bits[1] / 8;
+  if (array_view->buffer_views[1].data.data == NULL ||
+      array_view->buffer_views[1].size_bytes < 0 ||
+      offset + length >= array_view->buffer_views[1].size_bytes / offset_size_bytes) {
+    ArrowErrorSet(error,
+                  "Cannot slice a %s array at elements [%" PRId64 ", %" PRId64
+                  "): its offsets buffer is missing or too short",
+                  ArrowTypeString(array_view->storage_type), offset, offset + length);
+    return EINVAL;
+  }
+
+  if (array_view->layout.element_size_bits[1] == 32) {
+    *first = array_view->buffer_views[1].data.as_int32[offset];
+    *last = array_view->buffer_views[1].data.as_int32[offset + length];
+  } else {
+    *first = array_view->buffer_views[1].data.as_int64[offset];
+    *last = array_view->buffer_views[1].data.as_int64[offset + length];
+  }
+
+  // A list's offsets refer to its child's elements, a string's or binary's to the
+  // bytes of its values buffer (whose size is unknown (-1) at the minimal level, when
+  // only its presence can be checked)
+  int64_t limit = INT64_MAX;
+  if (array_view->n_children > 0) {
+    if (array_view->children == NULL || array_view->children[0] == NULL) {
+      ArrowErrorSet(error, "Cannot slice a %s array whose child is missing",
+                    ArrowTypeString(array_view->storage_type));
+      return EINVAL;
+    }
+    limit = array_view->children[0]->length;
+  } else if (array_view->buffer_views[2].data.data == NULL) {
+    limit = 0;
+  } else if (array_view->buffer_views[2].size_bytes >= 0) {
+    limit = array_view->buffer_views[2].size_bytes;
+  }
+
+  if (*first < 0 || *first > *last || *last > limit) {
+    ArrowErrorSet(error,
+                  "Cannot slice a %s array at elements [%" PRId64 ", %" PRId64
+                  "): its offsets there (%" PRId64 " to %" PRId64
+                  ") are decreasing or outside [0, %" PRId64 "]",
+                  ArrowTypeString(array_view->storage_type), offset, offset + length,
+                  *first, *last, limit);
+    return EINVAL;
+  }
+  return NANOARROW_OK;
+}
+
+// A view of the offsets of elements [offset, offset + length) that starts at zero: in
+// place when the first offset is already zero, otherwise a rebased copy
+static ArrowErrorCode ArrowIpcEncoderSliceOffsets(struct ArrowIpcEncoderPrivate* private,
+                                                  const struct ArrowArrayView* array_view,
+                                                  int64_t offset, int64_t length,
+                                                  struct ArrowBufferView* out,
+                                                  struct ArrowError* error) {
+  const int64_t offset_size_bytes = array_view->layout.element_size_bits[1] / 8;
+  if (length == 0) {
+    out->data.data = kZeroOffsets;
+    out->size_bytes = offset_size_bytes;
+    return NANOARROW_OK;
+  }
+
+  int64_t first;
+  int64_t last;
+  NANOARROW_RETURN_NOT_OK(
+      ArrowIpcEncoderValueRange(array_view, offset, length, &first, &last, error));
+  const int64_t size_bytes = (length + 1) * offset_size_bytes;
+  if (first == 0) {
+    out->data.as_uint8 =
+        array_view->buffer_views[1].data.as_uint8 + offset * offset_size_bytes;
+    out->size_bytes = size_bytes;
+    return NANOARROW_OK;
+  }
+
+  uint8_t* copy;
+  NANOARROW_RETURN_NOT_OK(
+      ArrowIpcEncoderAllocateSliceBuffer(private, size_bytes, &copy, error));
+  if (offset_size_bytes == 4) {
+    const int32_t* src = array_view->buffer_views[1].data.as_int32 + offset;
+    int32_t* dst = (int32_t*)copy;
+    for (int64_t i = 0; i <= length; i++) {
+      dst[i] = src[i] - (int32_t)first;
+    }
+  } else {
+    const int64_t* src = array_view->buffer_views[1].data.as_int64 + offset;
+    int64_t* dst = (int64_t*)copy;
+    for (int64_t i = 0; i <= length; i++) {
+      dst[i] = src[i] - first;
+    }
+  }
+
+  out->data.as_uint8 = copy;
+  out->size_bytes = size_bytes;
+  return NANOARROW_OK;
+}
+
+// A view of buffer b of elements [offset, offset + length) of an array. The caller has
+// checked that offset + length does not overflow. The array view need not have been
+// validated, so a buffer the slice reads is checked to be present and to hold what is
+// read before it is referenced or copied.
+static ArrowErrorCode ArrowIpcEncoderSliceBuffer(struct ArrowIpcEncoderPrivate* private,
+                                                 const struct ArrowArrayView* array_view,
+                                                 int64_t b, int64_t offset,
+                                                 int64_t length,
+                                                 struct ArrowBufferView* out,
+                                                 struct ArrowError* error) {
+  const struct ArrowBufferView* buffer = &array_view->buffer_views[b];
+  const int64_t element_size_bits = array_view->layout.element_size_bits[b];
+  const int64_t end = offset + length;
+  int is_bitmap = 0;
+  switch (array_view->layout.buffer_type[b]) {
+    case NANOARROW_BUFFER_TYPE_VALIDITY:
+      if (buffer->data.data == NULL) {
+        // No validity buffer: no nulls
+        out->data.data = NULL;
+        out->size_bytes = 0;
+        return NANOARROW_OK;
+      }
+      is_bitmap = 1;
+      break;
+    case NANOARROW_BUFFER_TYPE_DATA_OFFSET:
+      return ArrowIpcEncoderSliceOffsets(private, array_view, offset, length, out, error);
+    case NANOARROW_BUFFER_TYPE_DATA:
+      if (b > 0 &&
+          array_view->layout.buffer_type[b - 1] == NANOARROW_BUFFER_TYPE_DATA_OFFSET) {
+        // The values of a string or binary array: the range its offsets refer to
+        // (checked by ArrowIpcEncoderValueRange against the buffer's presence and size)
+        int64_t first;
+        int64_t last;
+        NANOARROW_RETURN_NOT_OK(
+            ArrowIpcEncoderValueRange(array_view, offset, length, &first, &last, error));
+        out->data.as_uint8 =
+            buffer->data.as_uint8 == NULL ? NULL : buffer->data.as_uint8 + first;
+        out->size_bytes = last - first;
+        return NANOARROW_OK;
+      }
+      is_bitmap = element_size_bits == 1;
+      break;
+    case NANOARROW_BUFFER_TYPE_VIEW_OFFSET:
+    case NANOARROW_BUFFER_TYPE_SIZE:
+      break;
+    default:
+      *out = *buffer;
+      return NANOARROW_OK;
+  }
+
+  // Bitmaps and fixed-width elements (including the views of a BinaryView or StringView
+  // array and the offsets and sizes of a list view array): the bytes the slice reads,
+  // counted from the start of the buffer
+  const int64_t element_size_bytes = element_size_bits / 8;
+  int64_t needed;
+  if (is_bitmap) {
+    needed = ArrowIpcEncoderBytesForBits(end);
+  } else if (element_size_bytes > 0 && end > INT64_MAX / element_size_bytes) {
+    needed = INT64_MAX;
+  } else {
+    needed = end * element_size_bytes;
+  }
+
+  if (length > 0 && (buffer->data.data == NULL || buffer->size_bytes < needed)) {
+    ArrowErrorSet(error,
+                  "Cannot slice buffer %" PRId64 " of a %s array at elements [%" PRId64
+                  ", %" PRId64 "): it is missing or holds %" PRId64
+                  " bytes, not %" PRId64,
+                  b, ArrowTypeString(array_view->storage_type), offset, end,
+                  buffer->size_bytes, needed);
+    return EINVAL;
+  }
+
+  if (is_bitmap) {
+    return ArrowIpcEncoderSliceBitmap(private, buffer->data.as_uint8, offset, length, out,
+                                      error);
+  }
+
+  out->data.as_uint8 = buffer->data.as_uint8 == NULL
+                           ? NULL
+                           : buffer->data.as_uint8 + offset * element_size_bytes;
+  out->size_bytes = length * element_size_bytes;
+  return NANOARROW_OK;
+}
+
+// Check that elements [offset, offset + length) lie within the elements an array's
+// buffers were sized for, [0, array_view->offset + array_view->length), without
+// overflow. An array view need not have been validated, so nothing is assumed.
+static ArrowErrorCode ArrowIpcEncoderCheckRange(const struct ArrowArrayView* array_view,
+                                                int64_t offset, int64_t length,
+                                                struct ArrowError* error) {
+  if (offset < 0 || length < 0 || array_view->offset < 0 || array_view->length < 0 ||
+      array_view->offset > INT64_MAX - array_view->length) {
+    ArrowErrorSet(error,
+                  "Cannot encode a %s array with a negative offset or length, or one "
+                  "whose offset + length overflows",
+                  ArrowTypeString(array_view->storage_type));
+    return EINVAL;
+  }
+
+  const int64_t end = array_view->offset + array_view->length;
+  if (offset > end || length > end - offset) {
+    ArrowErrorSet(error,
+                  "Cannot encode %" PRId64 " elements from element %" PRId64
+                  " of a %s array whose buffers hold %" PRId64 " elements",
+                  length, offset, ArrowTypeString(array_view->storage_type), end);
+    return EINVAL;
+  }
+  return NANOARROW_OK;
+}
+
+// Collect the node and buffer views of elements [offset, offset + length) of an array to
+// be encoded. offset counts from the start of the array's buffers, so it includes the
+// array's own offset. The encoded array starts at zero, so a slice references the
+// array's buffers in place where it can and copies only what it must (see above).
 static ArrowErrorCode ArrowIpcEncoderCollectArray(struct ArrowIpcEncoderPrivate* private,
                                                   const struct ArrowArrayView* array_view,
+                                                  int64_t offset, int64_t length,
                                                   struct ArrowError* error) {
+  NANOARROW_RETURN_NOT_OK(ArrowIpcEncoderCheckRange(array_view, offset, length, error));
+  if (array_view->layout.buffer_type[0] == NANOARROW_BUFFER_TYPE_VALIDITY &&
+      array_view->buffer_views[0].data.data == NULL && array_view->null_count > 0) {
+    ArrowErrorSet(error, "Cannot encode a %s array with nulls but no validity buffer",
+                  ArrowTypeString(array_view->storage_type));
+    return EINVAL;
+  }
+
+  const int sliced = offset != 0 || length != array_view->length;
+  if (sliced) {
+    switch (array_view->storage_type) {
+      case NANOARROW_TYPE_SPARSE_UNION:
+      case NANOARROW_TYPE_DENSE_UNION:
+      case NANOARROW_TYPE_RUN_END_ENCODED:
+        ArrowErrorSet(error,
+                      "Cannot encode a %s array with a nonzero offset or as part of a "
+                      "slice",
+                      ArrowTypeString(array_view->storage_type));
+        return ENOTSUP;
+      default:
+        break;
+    }
+  }
+
   // FieldNode.null_count is the number of nulls. The C data interface's "unknown"
   // null count (-1) can't be written, and every element of a null array is null.
   int64_t null_count = array_view->null_count;
   if (array_view->storage_type == NANOARROW_TYPE_NA) {
-    null_count = array_view->length;
+    null_count = length;
+  } else if (sliced) {
+    const uint8_t* validity = array_view->buffer_views[0].data.as_uint8;
+    null_count = 0;
+    if (array_view->layout.buffer_type[0] == NANOARROW_BUFFER_TYPE_VALIDITY &&
+        validity != NULL) {
+      null_count = length - ArrowBitCountSet(validity, offset, length);
+    }
   } else if (null_count < 0) {
     null_count = ArrowArrayViewComputeNullCount(array_view);
   }
 
-  struct ns(FieldNode) node = {array_view->length, null_count};
+  struct ns(FieldNode) node = {length, null_count};
   NANOARROW_RETURN_NOT_OK_WITH_ERROR(
       ArrowBufferAppend(&private->nodes, &node, sizeof(node)), error);
 
@@ -1019,12 +1379,15 @@ static ArrowErrorCode ArrowIpcEncoderCollectArray(struct ArrowIpcEncoderPrivate*
   for (int64_t b = 0; b < n_buffers; ++b) {
     struct ArrowBufferView buffer_view = array_view->buffer_views[b];
 
-    // An offsets buffer holds length + 1 offsets, so even an empty array has one.
-    // The array view of an empty array has a zero-length offsets buffer (IPC permits
-    // one), but some readers (arrow-go, Apache.Arrow for .NET) read the first offset
-    // unconditionally. Write a single zero offset instead, as Arrow C++ does.
-    if (array_view->layout.buffer_type[b] == NANOARROW_BUFFER_TYPE_DATA_OFFSET &&
-        array_view->length == 0 && buffer_view.size_bytes == 0) {
+    if (sliced) {
+      NANOARROW_RETURN_NOT_OK(ArrowIpcEncoderSliceBuffer(private, array_view, b, offset,
+                                                         length, &buffer_view, error));
+    } else if (array_view->layout.buffer_type[b] == NANOARROW_BUFFER_TYPE_DATA_OFFSET &&
+               array_view->length == 0 && buffer_view.size_bytes == 0) {
+      // An offsets buffer holds length + 1 offsets, so even an empty array has one.
+      // The array view of an empty array has a zero-length offsets buffer (IPC permits
+      // one), but some readers (arrow-go, Apache.Arrow for .NET) read the first offset
+      // unconditionally. Write a single zero offset instead, as Arrow C++ does.
       buffer_view.data.data = kZeroOffsets;
       buffer_view.size_bytes = array_view->layout.element_size_bits[b] / 8;
     }
@@ -1071,14 +1434,99 @@ static ArrowErrorCode ArrowIpcEncoderEncodeVariadicBufferCounts(
   return NANOARROW_OK;
 }
 
-static ArrowErrorCode ArrowIpcEncoderEncodeRecordBatchImpl(
-    struct ArrowIpcEncoderPrivate* private, const struct ArrowArrayView* array_view,
+// The elements of a child that elements [offset, offset + length) of its parent refer
+// to, counted from the start of the child's buffers. sliced is whether that range is
+// less than the whole parent.
+static ArrowErrorCode ArrowIpcEncoderChildRange(
+    const struct ArrowArrayView* array_view, int64_t offset, int64_t length, int sliced,
+    const struct ArrowArrayView* child, int64_t* child_offset, int64_t* child_length,
     struct ArrowError* error) {
-  if (array_view->offset != 0) {
-    ArrowErrorSet(error, "Cannot encode arrays with nonzero offset");
-    return ENOTSUP;
+  // offset and length are non-negative and offset + length does not overflow (checked
+  // for the parent by the caller). The child's range is checked against the child here,
+  // before it is formed and before the child is recursed into.
+  int64_t first;
+  int64_t last;
+  if (child->offset < 0 || child->length < 0 ||
+      child->offset > INT64_MAX - child->length) {
+    ArrowErrorSet(error,
+                  "Cannot encode a child of a %s array with a negative offset or "
+                  "length, or one whose offset + length overflows",
+                  ArrowTypeString(array_view->storage_type));
+    return EINVAL;
   }
 
+  switch (array_view->storage_type) {
+    case NANOARROW_TYPE_STRUCT:
+      // A struct's offset and length apply to its children (which may be longer)
+      first = offset;
+      last = offset + length;
+      break;
+    case NANOARROW_TYPE_FIXED_SIZE_LIST: {
+      const int64_t size = array_view->layout.child_size_elements;
+      if (size < 0 || (size > 0 && offset + length > child->length / size)) {
+        ArrowErrorSet(error,
+                      "Cannot encode elements [%" PRId64 ", %" PRId64
+                      ") of a %s array whose child holds %" PRId64
+                      " elements, in lists of %" PRId64,
+                      offset, offset + length, ArrowTypeString(array_view->storage_type),
+                      child->length, size);
+        return EINVAL;
+      }
+      first = offset * size;
+      last = (offset + length) * size;
+      break;
+    }
+    case NANOARROW_TYPE_LIST:
+    case NANOARROW_TYPE_LARGE_LIST:
+    case NANOARROW_TYPE_MAP:
+      if (!sliced) {
+        // The child as it is: the offsets of a whole array are written as they are
+        first = 0;
+        last = child->length;
+        break;
+      }
+      // Checked to lie within [0, child->length]
+      NANOARROW_RETURN_NOT_OK(
+          ArrowIpcEncoderValueRange(array_view, offset, length, &first, &last, error));
+      break;
+    case NANOARROW_TYPE_LIST_VIEW:
+    case NANOARROW_TYPE_LARGE_LIST_VIEW:
+      // The offsets and sizes of a list view may refer to any of the child's elements
+      first = 0;
+      last = child->length;
+      break;
+    default:
+      if (!sliced) {
+        first = 0;
+        last = child->length;
+        break;
+      }
+      ArrowErrorSet(error, "Cannot encode the children of a sliced %s array",
+                    ArrowTypeString(array_view->storage_type));
+      return ENOTSUP;
+  }
+
+  // In subtraction form against the child's length; with child->offset + child->length
+  // checked above, child->offset + first cannot overflow
+  if (first < 0 || first > last || first > child->length ||
+      last - first > child->length - first) {
+    ArrowErrorSet(error,
+                  "Cannot encode elements [%" PRId64 ", %" PRId64
+                  ") of the child of a %s array: the child holds %" PRId64 " elements",
+                  first, last, ArrowTypeString(array_view->storage_type), child->length);
+    return EINVAL;
+  }
+
+  *child_offset = child->offset + first;
+  *child_length = last - first;
+  return NANOARROW_OK;
+}
+
+// Collect the node and buffer views of the descendants of elements
+// [offset, offset + length) of an array (whose own were collected by the caller)
+static ArrowErrorCode ArrowIpcEncoderEncodeRecordBatchImpl(
+    struct ArrowIpcEncoderPrivate* private, const struct ArrowArrayView* array_view,
+    int64_t offset, int64_t length, struct ArrowError* error) {
   if (array_view->dictionary != NULL) {
     // Values live in a separate DictionaryBatch message per the Arrow IPC spec;
     // the parent's index node + buffers were already collected by the caller loop,
@@ -1086,10 +1534,29 @@ static ArrowErrorCode ArrowIpcEncoderEncodeRecordBatchImpl(
     return NANOARROW_OK;
   }
 
+  NANOARROW_RETURN_NOT_OK(ArrowIpcEncoderCheckRange(array_view, offset, length, error));
+  const int sliced = offset != 0 || length != array_view->length;
+  if (array_view->n_children > 0 && array_view->children == NULL) {
+    ArrowErrorSet(error, "Cannot encode a %s array whose children are missing",
+                  ArrowTypeString(array_view->storage_type));
+    return EINVAL;
+  }
   for (int64_t c = 0; c < array_view->n_children; ++c) {
     const struct ArrowArrayView* child = array_view->children[c];
-    NANOARROW_RETURN_NOT_OK(ArrowIpcEncoderCollectArray(private, child, error));
-    NANOARROW_RETURN_NOT_OK(ArrowIpcEncoderEncodeRecordBatchImpl(private, child, error));
+    if (child == NULL) {
+      ArrowErrorSet(error, "Cannot encode a %s array whose child %" PRId64 " is missing",
+                    ArrowTypeString(array_view->storage_type), c);
+      return EINVAL;
+    }
+    int64_t child_offset;
+    int64_t child_length;
+    NANOARROW_RETURN_NOT_OK(ArrowIpcEncoderChildRange(
+        array_view, offset, length, sliced, child, &child_offset, &child_length, error));
+
+    NANOARROW_RETURN_NOT_OK(
+        ArrowIpcEncoderCollectArray(private, child, child_offset, child_length, error));
+    NANOARROW_RETURN_NOT_OK(ArrowIpcEncoderEncodeRecordBatchImpl(
+        private, child, child_offset, child_length, error));
   }
   return NANOARROW_OK;
 }
@@ -1129,8 +1596,9 @@ static ArrowErrorCode ArrowIpcEncoderEncodeRecordBatch(
   NANOARROW_ASSERT_OK(ArrowBufferResize(&private->nodes, 0, 0));
   NANOARROW_ASSERT_OK(ArrowBufferResize(&private->buffer_views, 0, 0));
   NANOARROW_ASSERT_OK(ArrowBufferResize(&private->variadic_buffer_counts, 0, 0));
-  NANOARROW_RETURN_NOT_OK(
-      ArrowIpcEncoderEncodeRecordBatchImpl(private, array_view, error));
+  private->n_slice_buffers_used = 0;
+  NANOARROW_RETURN_NOT_OK(ArrowIpcEncoderEncodeRecordBatchImpl(
+      private, array_view, array_view->offset, array_view->length, error));
   NANOARROW_RETURN_NOT_OK(ArrowIpcEncoderEncodeBuffers(encoder, buffer_encoder, error));
 
   FLATCC_RETURN_UNLESS_0(
@@ -1199,12 +1667,14 @@ static ArrowErrorCode ArrowIpcEncoderEncodeDictionaryBatch(
   NANOARROW_ASSERT_OK(ArrowBufferResize(&private->nodes, 0, 0));
   NANOARROW_ASSERT_OK(ArrowBufferResize(&private->buffer_views, 0, 0));
   NANOARROW_ASSERT_OK(ArrowBufferResize(&private->variadic_buffer_counts, 0, 0));
+  private->n_slice_buffers_used = 0;
 
   // The values array is a single top-level column: collect it, then descend into any
   // nested children.
-  NANOARROW_RETURN_NOT_OK(ArrowIpcEncoderCollectArray(private, values_view, error));
-  NANOARROW_RETURN_NOT_OK(
-      ArrowIpcEncoderEncodeRecordBatchImpl(private, values_view, error));
+  NANOARROW_RETURN_NOT_OK(ArrowIpcEncoderCollectArray(
+      private, values_view, values_view->offset, values_view->length, error));
+  NANOARROW_RETURN_NOT_OK(ArrowIpcEncoderEncodeRecordBatchImpl(
+      private, values_view, values_view->offset, values_view->length, error));
   NANOARROW_RETURN_NOT_OK(ArrowIpcEncoderEncodeBuffers(encoder, buffer_encoder, error));
 
   FLATCC_RETURN_UNLESS_0(
