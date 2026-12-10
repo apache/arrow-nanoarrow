@@ -94,6 +94,7 @@ foreach cyf : cyfiles
         subdir: 'nanoarrow',
         install: true,
     )
+    py.install_sources(stem + '.pyi', subdir: 'nanoarrow')
 endforeach
 
 py_sources = [
