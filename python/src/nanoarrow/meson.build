@@ -114,6 +114,7 @@ py_sources = [
     '_repr_utils.py',
     'schema.py',
     'visitor.py',
+    'py.typed',
 ]
 
 foreach source : py_sources
