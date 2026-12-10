@@ -17,8 +17,6 @@
 
 from enum import Enum as _Enum
 
-from _typeshed import Incomplete
-
 DEVICE_CPU: Device
 
 class CSharedSyncEvent:
@@ -35,10 +33,6 @@ class Device:
     beyond its type and identifier (e.g., copy buffers to or from
     a device).
     """
-
-    device_id: Incomplete
-    device_type: Incomplete
-    device_type_id: Incomplete
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
         """Create and return a new object.  See help(type) for accurate signature."""
@@ -57,10 +51,15 @@ class Device:
     def __ne__(self, other: object) -> bool:
         """Return self!=value."""
     def __reduce__(self): ...
+    @property
+    def device_id(self) -> int: ...
+    @property
+    def device_type(self) -> DeviceType: ...
+    @property
+    def device_type_id(self) -> int: ...
 
 class DeviceType(_Enum):
-    """
-    An enumerator providing access to the device constant values
+    """An enumerator providing access to the device constant values
     defined in the Arrow C Device interface. Unlike the other enum
     accessors, this Python Enum is defined in Cython so that we can use
     the bulit-in functionality to do better printing of device identifiers
