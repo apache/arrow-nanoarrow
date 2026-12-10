@@ -1864,7 +1864,7 @@ ArrowErrorCode ArrowIpcDecoderDecodeHeader(struct ArrowIpcDecoder* decoder,
 
   // Read some basic information from the message
   NANOARROW_RETURN_NOT_OK(ArrowIpcDecoderReadMessageFields(decoder, message, error));
-  ns(MessageHeader_union_type_t) message_type = decoder->message_type;
+  ns(MessageHeader_union_type_t) message_type = ns(Message_header_type(message));
 
   switch (decoder->metadata_version) {
     case ns(MetadataVersion_V4):
