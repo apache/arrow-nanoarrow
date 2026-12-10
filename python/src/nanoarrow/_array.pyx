@@ -137,31 +137,31 @@ cdef class CArrayView:
         return self
 
     @property
-    def storage_type_id(self):
+    def storage_type_id(self) -> int:
         return self._ptr.storage_type
 
     @property
-    def storage_type(self):
+    def storage_type(self) -> str:
         cdef const char* type_str = ArrowTypeString(self._ptr.storage_type)
         return type_str.decode('UTF-8')
 
     @property
-    def layout(self):
+    def layout(self) -> CLayout:
         return CLayout(self, <uintptr_t>&self._ptr.layout)
 
     def __len__(self):
         return self._ptr.length
 
     @property
-    def length(self):
+    def length(self) -> int:
         return len(self)
 
     @property
-    def offset(self):
+    def offset(self) -> int:
         return self._ptr.offset
 
     @property
-    def null_count(self):
+    def null_count(self) -> int:
         if self._ptr.null_count != -1:
             return self._ptr.null_count
 
@@ -178,10 +178,10 @@ cdef class CArrayView:
         return self._ptr.null_count
 
     @property
-    def n_children(self):
+    def n_children(self) -> int:
         return self._ptr.n_children
 
-    def child(self, int64_t i):
+    def child(self, int64_t i) -> CArrayView:
         if i < 0 or i >= self._ptr.n_children:
             raise IndexError(f"{i} out of range [0, {self._ptr.n_children})")
 
@@ -195,12 +195,12 @@ cdef class CArrayView:
         return child
 
     @property
-    def children(self):
+    def children(self) -> Iterable[CArrayView]:
         for i in range(self.n_children):
             yield self.child(i)
 
     @property
-    def n_buffers(self):
+    def n_buffers(self) -> int:
         return ArrowArrayViewGetNumBuffers(self._ptr)
 
     def _buffer_info(self, int64_t i):
@@ -236,7 +236,7 @@ cdef class CArrayView:
         else:
             return "none"
 
-    def buffer(self, int64_t i):
+    def buffer(self, int64_t i) -> CBufferView:
         _, data_type, element_size_bits, addr, size = self._buffer_info(i)
 
         cdef ArrowBufferView buffer_view
@@ -260,12 +260,12 @@ cdef class CArrayView:
         )
 
     @property
-    def buffers(self):
+    def buffers(self) -> Iterable[CBufferView]:
         for i in range(self.n_buffers):
             yield self.buffer(i)
 
     @property
-    def dictionary(self):
+    def dictionary(self) -> Union[CArrayView, None]:
         if self._ptr.dictionary == NULL:
             return None
 

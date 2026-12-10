@@ -17,11 +17,10 @@
 
 from typing import Iterable
 
-from _typeshed import Incomplete
-
 import nanoarrow._device
+from nanoarrow._buffer import CBufferView
 from nanoarrow._device import DeviceType as DeviceType
-from nanoarrow._schema import CSchema
+from nanoarrow._schema import CLayout, CSchema
 
 DEVICE_CPU: nanoarrow._device.Device
 
@@ -178,24 +177,12 @@ class CArrayView:
 
     See `nanoarrow.c_array_view()` for construction and usage examples.
     """
-
-    buffers: Incomplete
-    children: Incomplete
-    dictionary: Incomplete
-    layout: Incomplete
-    length: Incomplete
-    n_buffers: Incomplete
-    n_children: Incomplete
-    null_count: Incomplete
-    offset: Incomplete
-    storage_type: Incomplete
-    storage_type_id: Incomplete
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
         """Create and return a new object.  See help(type) for accurate signature."""
-    def buffer(self, i): ...
+    def buffer(self, i) -> CBufferView: ...
     def buffer_type(self, i): ...
-    def child(self, i): ...
+    def child(self, i) -> CArrayView: ...
     @staticmethod
     def from_array(array, device=...): ...
     @staticmethod
@@ -203,6 +190,28 @@ class CArrayView:
     def __len__(self) -> int:
         """Return len(self)."""
     def __reduce__(self): ...
+    @property
+    def buffers(self) -> Iterable[CBufferView]: ...
+    @property
+    def children(self) -> Iterable[CArrayView]: ...
+    @property
+    def dictionary(self) -> CArrayView | None: ...
+    @property
+    def layout(self) -> CLayout: ...
+    @property
+    def length(self) -> int: ...
+    @property
+    def n_buffers(self) -> int: ...
+    @property
+    def n_children(self) -> int: ...
+    @property
+    def null_count(self) -> int: ...
+    @property
+    def offset(self) -> int: ...
+    @property
+    def storage_type(self) -> str: ...
+    @property
+    def storage_type_id(self) -> int: ...
 
 class CDeviceArray:
     """Low-level ArrowDeviceArray wrapper

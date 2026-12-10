@@ -184,7 +184,10 @@ class CythonStubGenerator(InspectionStubGenerator):
 # C imports are not visible to stubgen's Python import inspection, so list the
 # cimported names that appear in each module's annotations.
 _CIMPORTS = {
-    "nanoarrow._array": {"nanoarrow._schema": ["CSchema"]},
+    "nanoarrow._array": {
+        "nanoarrow._buffer": ["CBufferView"],
+        "nanoarrow._schema": ["CLayout", "CSchema"],
+    },
     "nanoarrow._array_stream": {
         "nanoarrow._array": ["CArray"],
         "nanoarrow._schema": ["CSchema"],
