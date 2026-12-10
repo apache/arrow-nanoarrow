@@ -54,6 +54,18 @@ static void TestAllocatorFree(struct ArrowBufferAllocator* allocator, uint8_t* p
 static struct ArrowBufferAllocator test_allocator = {&TestAllocatorReallocate,
                                                      &TestAllocatorFree, nullptr};
 
+TEST(BufferTest, BufferRangeIsValid) {
+  EXPECT_TRUE(_ArrowBufferRangeIsValid(0, 0, 0));
+  EXPECT_TRUE(_ArrowBufferRangeIsValid(8, 2, 6));
+  EXPECT_TRUE(_ArrowBufferRangeIsValid(8, 8, 0));
+  EXPECT_FALSE(_ArrowBufferRangeIsValid(8, -1, 1));
+  EXPECT_FALSE(_ArrowBufferRangeIsValid(8, 0, -1));
+  EXPECT_FALSE(_ArrowBufferRangeIsValid(8, 9, 0));
+  EXPECT_FALSE(_ArrowBufferRangeIsValid(8, 2, 7));
+  EXPECT_TRUE(_ArrowBufferRangeIsValid(INT64_MAX, INT64_MAX - 1, 1));
+  EXPECT_FALSE(_ArrowBufferRangeIsValid(INT64_MAX, INT64_MAX, 1));
+}
+
 TEST(BufferTest, BufferTestBasic) {
   struct ArrowBuffer buffer;
 
