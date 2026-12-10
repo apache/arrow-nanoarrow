@@ -411,8 +411,7 @@ cdef class CArray:
         return out
 
     def __arrow_c_array__(self, requested_schema=None):
-        """
-        Get a pair of PyCapsules containing a C ArrowArray representation of the object.
+        """Get a pair of PyCapsules containing a C ArrowArray representation of the object.
 
         Parameters
         ----------
@@ -932,8 +931,7 @@ cdef class CDeviceArray:
 
     @staticmethod
     def _import_from_c_capsule(schema_capsule, device_array_capsule) -> CDeviceArray:
-        """
-        Import from an ArrowSchema and ArrowArray PyCapsule tuple.
+        """Import from an ArrowSchema and ArrowArray PyCapsule tuple.
 
         Parameters
         ----------

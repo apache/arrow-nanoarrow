@@ -512,8 +512,7 @@ cdef class CBufferView:
 
 
     def __dlpack__(self, stream=None):
-        """
-        Export CBufferView as a DLPack capsule.
+        """Export CBufferView as a DLPack capsule.
 
         Parameters
         ----------
@@ -532,8 +531,7 @@ cdef class CBufferView:
 
 
     def __dlpack_device__(self):
-        """
-        Return the DLPack device tuple this CBufferView resides on.
+        """Return the DLPack device tuple this CBufferView resides on.
 
         Returns
         -------

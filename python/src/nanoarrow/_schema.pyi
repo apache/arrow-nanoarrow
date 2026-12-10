@@ -18,8 +18,7 @@
 from typing import ClassVar, Iterable, Mapping
 
 class CArrowTimeUnit:
-    """
-    Wrapper around ArrowTimeUnit to provide implementations in Python access
+    """Wrapper around ArrowTimeUnit to provide implementations in Python access
     to the values.
     """
 
