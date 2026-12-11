@@ -367,6 +367,19 @@ TEST(NanoarrowIpcTest, NanoarrowIpcCheckHeader) {
   EXPECT_EQ(ArrowIpcDecoderVerifyHeader(&decoder, data, &error), ENODATA);
   EXPECT_STREQ(error.message, "End of Arrow stream");
 
+  int32_t prefix_size_bytes;
+  for (uint32_t length = 1; length < 4; length++) {
+    pre_continuation[0] = one_le * length;
+    EXPECT_EQ(ArrowIpcDecoderPeekHeader(&decoder, data, &prefix_size_bytes, &error),
+              EINVAL);
+    EXPECT_STREQ(error.message, "Expected at least 4 bytes of legacy message metadata");
+  }
+
+  pre_continuation[0] = one_le * 4;
+  EXPECT_EQ(ArrowIpcDecoderPeekHeader(&decoder, data, &prefix_size_bytes, &error),
+            NANOARROW_OK);
+  EXPECT_EQ(prefix_size_bytes, 4);
+
   pre_continuation[0] = one_le << 3;
   EXPECT_EQ(ArrowIpcDecoderVerifyHeader(&decoder, data, &error), ESPIPE);
   EXPECT_STREQ(error.message,

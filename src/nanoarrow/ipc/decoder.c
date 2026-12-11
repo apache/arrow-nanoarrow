@@ -1652,6 +1652,10 @@ static inline int ArrowIpcDecoderReadHeaderPrefix(struct ArrowIpcDecoder* decode
       return EINVAL;
     }
     // Tolerate pre-0.15 encapsulated messages which only had the length prefix
+    if (continuation > 0 && continuation < 4) {
+      ArrowErrorSet(error, "Expected at least 4 bytes of legacy message metadata");
+      return EINVAL;
+    }
     length = continuation;
     *prefix_size_bytes = sizeof(length);
   } else {
