@@ -202,13 +202,11 @@ static inline ArrowErrorCode ArrowArrayShrinkToFit(struct ArrowArray* array) {
 static inline ArrowErrorCode _ArrowArrayAppendBits(struct ArrowArray* array,
                                                    int64_t buffer_i, uint8_t value,
                                                    int64_t n) {
-  struct ArrowArrayPrivateData* private_data =
-      (struct ArrowArrayPrivateData*)array->private_data;
   struct ArrowBuffer* buffer = ArrowArrayBuffer(array, buffer_i);
-  int64_t bytes_required =
-      _ArrowRoundUpToMultipleOf8(private_data->layout.element_size_bits[buffer_i] *
-                                 (array->length + 1)) /
-      8;
+  if (n < 0 || array->length > INT64_MAX - n) {
+    return EINVAL;
+  }
+  int64_t bytes_required = _ArrowBytesForBits(array->length + n);
   if (bytes_required > buffer->size_bytes) {
     NANOARROW_RETURN_NOT_OK(
         ArrowBufferAppendFill(buffer, 0, bytes_required - buffer->size_bytes));
@@ -225,6 +223,10 @@ static inline ArrowErrorCode _ArrowArrayAppendEmptyInternal(struct ArrowArray* a
 
   if (n == 0) {
     return NANOARROW_OK;
+  }
+
+  if (n < 0 || array->length > INT64_MAX - n) {
+    return EINVAL;
   }
 
   // Some type-specific handling
@@ -270,6 +272,9 @@ static inline ArrowErrorCode _ArrowArrayAppendEmptyInternal(struct ArrowArray* a
     }
 
     case NANOARROW_TYPE_FIXED_SIZE_LIST:
+      if (private_data->layout.child_size_elements > INT64_MAX / n) {
+        return EINVAL;
+      }
       NANOARROW_RETURN_NOT_OK(ArrowArrayAppendEmpty(
           array->children[0], n * private_data->layout.child_size_elements));
       break;
