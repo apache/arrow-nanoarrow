@@ -1106,6 +1106,26 @@ TEST(ArrayTest, ArrayTestAppendBoolAcrossBytes) {
   EXPECT_EQ(ArrowArrayBuffer(array.get(), 1)->data[0], 1);
 }
 
+TEST(ArrayTest, ArrayTestAppendEmptyOverflow) {
+  // 4 * n does not fit in int64_t
+  int64_t n = (INT64_C(1) << 62) + 1;
+
+  nanoarrow::UniqueArray array;
+  ASSERT_EQ(ArrowArrayInitFromType(array.get(), NANOARROW_TYPE_INT32), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayStartAppending(array.get()), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayAppendEmpty(array.get(), n), EINVAL);
+  EXPECT_EQ(array->length, 0);
+  EXPECT_EQ(ArrowArrayBuffer(array.get(), 1)->size_bytes, 0);
+
+  nanoarrow::UniqueArray string_array;
+  ASSERT_EQ(ArrowArrayInitFromType(string_array.get(), NANOARROW_TYPE_STRING),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayStartAppending(string_array.get()), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayAppendEmpty(string_array.get(), n), EINVAL);
+  EXPECT_EQ(string_array->length, 0);
+  EXPECT_EQ(ArrowArrayBuffer(string_array.get(), 1)->size_bytes, 4);
+}
+
 TEST(ArrayTest, ArrayTestAppendToLargeStringArray) {
   struct ArrowArray array;
 
