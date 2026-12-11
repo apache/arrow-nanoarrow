@@ -2484,29 +2484,28 @@ TEST(NanoarrowIpcTest, NanoarrowIpcEncoderChecksTheRangeOfAView) {
   ASSERT_EQ(ArrowArrayFinishBuildingDefault(array.get(), &error), NANOARROW_OK);
   ASSERT_EQ(array->children[0]->buffers[0], nullptr);
 
+  const char* const expected_messages[] = {"negative", "the child holds 4 elements",
+                                           "nulls but no validity buffer",
+                                           "holds 4 bytes, not 16"};
   for (int c = 0; c < 4; ++c) {
     nanoarrow::UniqueArrayView view;
     ASSERT_EQ(ArrowArrayViewInitFromSchema(view.get(), schema.get(), &error),
               NANOARROW_OK);
     ASSERT_EQ(ArrowArrayViewSetArray(view.get(), array.get(), &error), NANOARROW_OK)
         << error.message;
-    const char* expected = "";
     if (c == 0) {
       view->children[0]->offset = -1;
-      expected = "negative";
     } else if (c == 1) {
       view->length = 10;
-      expected = "the child holds 4 elements";
     } else if (c == 2) {
       view->children[0]->null_count = 2;
-      expected = "nulls but no validity buffer";
     } else {
       // A slice of a column whose data buffer is smaller than its length says
       view->offset = 1;
       view->length = 3;
       view->children[0]->buffer_views[1].size_bytes = 4;
-      expected = "holds 4 bytes, not 16";
     }
+    const char* expected = expected_messages[c];
 
     nanoarrow::ipc::UniqueEncoder encoder;
     ASSERT_EQ(ArrowIpcEncoderInit(encoder.get()), NANOARROW_OK);
