@@ -1783,7 +1783,8 @@ static void FinishEncapsulatedMessage(flatcc_builder_t* builder,
 // are optional fields of KeyValue in the IPC format, so this passes flatbuffer
 // verification and must not crash the decoder. The nanoarrow encoder always writes
 // both, so this message has to be built with flatcc directly.
-static void MakeKeylessMetadataSchemaMessage(struct ArrowBuffer* out) {
+static void MakeKeylessMetadataSchemaMessage(struct ArrowBuffer* out,
+                                             int64_t body_length = 0) {
   flatcc_builder_t builder;
   flatcc_builder_init(&builder);
 
@@ -1807,7 +1808,7 @@ static void MakeKeylessMetadataSchemaMessage(struct ArrowBuffer* out) {
   ASSERT_NE(ns(Message_custom_metadata_push_end(&builder)), nullptr);
   ASSERT_EQ(ns(Message_custom_metadata_end(&builder)), 0);
 
-  ASSERT_EQ(ns(Message_bodyLength_add(&builder, 0)), 0);
+  ASSERT_EQ(ns(Message_bodyLength_add(&builder, body_length)), 0);
   ASSERT_NE(ns(Message_end_as_root(&builder)), 0);
 
   ASSERT_NO_FATAL_FAILURE(FinishEncapsulatedMessage(&builder, out));
@@ -1998,6 +1999,23 @@ TEST(NanoarrowIpcTest, NanoarrowIpcDecodeDictionaryBatchInvalidVectorCounts) {
                                             dictionaries.get(), &error),
             NANOARROW_OK)
       << error.message;
+}
+
+TEST(NanoarrowIpcTest, RejectNegativeMessageBodyLength) {
+  nanoarrow::UniqueBuffer message;
+  ASSERT_NO_FATAL_FAILURE(MakeKeylessMetadataSchemaMessage(message.get(), -1));
+  struct ArrowBufferView data;
+  data.data.as_uint8 = message->data;
+  data.size_bytes = message->size_bytes;
+
+  struct ArrowError error;
+  nanoarrow::ipc::UniqueDecoder decoder;
+  ASSERT_EQ(ArrowIpcDecoderInit(decoder.get()), NANOARROW_OK);
+  EXPECT_EQ(ArrowIpcDecoderVerifyHeader(decoder.get(), data, &error), EINVAL);
+  EXPECT_STREQ(error.message, "Expected nonnegative message body length but found -1");
+  ArrowErrorInit(&error);
+  EXPECT_EQ(ArrowIpcDecoderDecodeHeader(decoder.get(), data, &error), EINVAL);
+  EXPECT_STREQ(error.message, "Expected nonnegative message body length but found -1");
 }
 
 TEST(NanoarrowIpcTest, NanoarrowIpcDecodeMetadataWithoutKey) {
