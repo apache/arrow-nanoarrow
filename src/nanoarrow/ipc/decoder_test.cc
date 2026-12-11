@@ -687,7 +687,8 @@ TEST(NanoarrowIpcTest, NanoarrowIpcDecodeSimpleRecordBatchErrors) {
   EXPECT_EQ(ArrowIpcDecoderDecodeArray(&decoder, body, 0, &array,
                                        NANOARROW_VALIDATION_LEVEL_FULL, &error),
             EINVAL);
-  EXPECT_STREQ(error.message, "Buffer requires body offsets [0..12) but body has size 0");
+  EXPECT_STREQ(error.message,
+               "Buffer offset 0 and length 12 exceed body bounds (size 0)");
 
   // Should error if the number of buffers or field nodes doesn't match
   // (different numbers because we count the root struct and the message does not)

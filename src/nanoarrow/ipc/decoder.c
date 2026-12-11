@@ -2563,19 +2563,17 @@ static int ArrowIpcDecoderMakeBuffer(struct ArrowIpcArraySetter* setter, int64_t
   out_view->data.data = NULL;
   out_view->size_bytes = 0;
 
-  if (length == 0) {
-    return NANOARROW_OK;
+  int64_t body_size = setter->factory.buffer_length;
+  if (!_ArrowBufferRangeIsValid(body_size, offset, length)) {
+    ArrowErrorSet(error,
+                  "Buffer offset %" PRId64 " and length %" PRId64
+                  " exceed body bounds (size %" PRId64 ")",
+                  offset, length, body_size);
+    return EINVAL;
   }
 
-  // Check that this buffer fits within the body
-  int64_t buffer_start = offset;
-  int64_t buffer_end = buffer_start + length;
-  if (buffer_start < 0 || buffer_end > setter->factory.buffer_length) {
-    ArrowErrorSet(error,
-                  "Buffer requires body offsets [%" PRId64 "..%" PRId64
-                  ") but body has size %" PRId64,
-                  buffer_start, buffer_end, setter->factory.buffer_length);
-    return EINVAL;
+  if (length == 0) {
+    return NANOARROW_OK;
   }
 
   setter->src.body_offset_bytes = offset;

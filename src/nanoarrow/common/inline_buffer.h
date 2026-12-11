@@ -92,6 +92,13 @@ static inline int64_t ArrowResolveChunk16(int16_t index, const int16_t* offsets,
   return lo;
 }
 
+// Return whether a buffer contains the entire range [offset, offset + length).
+static inline int _ArrowBufferRangeIsValid(int64_t size_bytes, int64_t offset,
+                                           int64_t length) {
+  return offset >= 0 && length >= 0 && offset <= size_bytes &&
+         length <= size_bytes - offset;
+}
+
 static inline int64_t _ArrowGrowByFactor(int64_t current_capacity, int64_t new_capacity) {
   int64_t doubled_capacity = current_capacity * 2;
   if (doubled_capacity > new_capacity) {
