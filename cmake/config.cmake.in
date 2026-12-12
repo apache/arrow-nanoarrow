@@ -20,76 +20,93 @@
 cmake_minimum_required(VERSION @CMAKE_MINIMUM_REQUIRED_VERSION@)
 
 if("@NANOARROW_FLATCC_EXTERNAL@" AND NOT TARGET nanoarrow::flatccrt)
-  find_library(nanoarrow_FLATCCRT_LIBRARY
-               NAMES flatccrt
-               HINTS "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@"
-                     "@NANOARROW_FLATCC_LIB_DIR@" "@NANOARROW_FLATCC_ROOT_DIR@/lib")
-  find_library(nanoarrow_FLATCCRT_LIBRARY_DEBUG
-               NAMES flatccrt_d flatccrt
-               HINTS "${PACKAGE_PREFIX_DIR}/debug/@CMAKE_INSTALL_LIBDIR@"
-                     "@NANOARROW_FLATCC_ROOT_DIR@/debug/lib" "@NANOARROW_FLATCC_LIB_DIR@"
-                     ${CMAKE_PREFIX_PATH}
-               PATH_SUFFIXES debug/@CMAKE_INSTALL_LIBDIR@
-               NO_DEFAULT_PATH)
-  if(NOT nanoarrow_FLATCCRT_LIBRARY AND NOT nanoarrow_FLATCCRT_LIBRARY_DEBUG)
-    set(${CMAKE_FIND_PACKAGE_NAME}_FOUND FALSE)
-    set(${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
-        "nanoarrow IPC requires the external flatcc runtime library")
-    return()
-  endif()
+    find_library(
+        nanoarrow_FLATCCRT_LIBRARY
+        NAMES flatccrt
+        HINTS
+            "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@"
+            "@NANOARROW_FLATCC_LIB_DIR@"
+            "@NANOARROW_FLATCC_ROOT_DIR@/lib"
+    )
+    find_library(
+        nanoarrow_FLATCCRT_LIBRARY_DEBUG
+        NAMES flatccrt_d flatccrt
+        HINTS
+            "${PACKAGE_PREFIX_DIR}/debug/@CMAKE_INSTALL_LIBDIR@"
+            "@NANOARROW_FLATCC_ROOT_DIR@/debug/lib"
+            "@NANOARROW_FLATCC_LIB_DIR@"
+            ${CMAKE_PREFIX_PATH}
+        PATH_SUFFIXES debug/@CMAKE_INSTALL_LIBDIR@
+        NO_DEFAULT_PATH
+    )
+    if(NOT nanoarrow_FLATCCRT_LIBRARY AND NOT nanoarrow_FLATCCRT_LIBRARY_DEBUG)
+        set(${CMAKE_FIND_PACKAGE_NAME}_FOUND FALSE)
+        set(${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
+            "nanoarrow IPC requires the external flatcc runtime library"
+        )
+        return()
+    endif()
 
-  add_library(nanoarrow::flatccrt UNKNOWN IMPORTED)
-  if(nanoarrow_FLATCCRT_LIBRARY)
-    set_property(TARGET nanoarrow::flatccrt
-                 APPEND
-                 PROPERTY IMPORTED_CONFIGURATIONS RELEASE)
-    set_property(TARGET nanoarrow::flatccrt PROPERTY IMPORTED_LOCATION_RELEASE
-                                                     "${nanoarrow_FLATCCRT_LIBRARY}")
-  endif()
-  if(nanoarrow_FLATCCRT_LIBRARY_DEBUG)
-    set_property(TARGET nanoarrow::flatccrt
-                 APPEND
-                 PROPERTY IMPORTED_CONFIGURATIONS DEBUG)
-    set_property(TARGET nanoarrow::flatccrt
-                 PROPERTY IMPORTED_LOCATION_DEBUG "${nanoarrow_FLATCCRT_LIBRARY_DEBUG}")
-  endif()
+    add_library(nanoarrow::flatccrt UNKNOWN IMPORTED)
+    if(nanoarrow_FLATCCRT_LIBRARY)
+        set_property(
+            TARGET nanoarrow::flatccrt
+            APPEND
+            PROPERTY IMPORTED_CONFIGURATIONS RELEASE
+        )
+        set_property(
+            TARGET nanoarrow::flatccrt
+            PROPERTY IMPORTED_LOCATION_RELEASE "${nanoarrow_FLATCCRT_LIBRARY}"
+        )
+    endif()
+    if(nanoarrow_FLATCCRT_LIBRARY_DEBUG)
+        set_property(
+            TARGET nanoarrow::flatccrt
+            APPEND
+            PROPERTY IMPORTED_CONFIGURATIONS DEBUG
+        )
+        set_property(
+            TARGET nanoarrow::flatccrt
+            PROPERTY
+                IMPORTED_LOCATION_DEBUG "${nanoarrow_FLATCCRT_LIBRARY_DEBUG}"
+        )
+    endif()
 endif()
 
 # Static IPC exports retain private codec dependencies in their link interface.
 include(CMakeFindDependencyMacro)
 if("@NANOARROW_IPC@" AND "@NANOARROW_IPC_WITH_ZSTD@")
-  find_dependency(zstd)
+    find_dependency(zstd)
 endif()
 
-if("@NANOARROW_IPC@"
-   AND "@NANOARROW_IPC_WITH_LZ4@"
-   AND NOT TARGET lz4::lz4)
-  find_package(lz4 QUIET)
-  if(NOT TARGET lz4::lz4)
-    find_dependency(PkgConfig)
-    pkg_check_modules(nanoarrow_lz4 QUIET IMPORTED_TARGET liblz4)
-    if(NOT nanoarrow_lz4_FOUND)
-      set(${CMAKE_FIND_PACKAGE_NAME}_FOUND FALSE)
-      set(${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
-          "nanoarrow IPC requires the LZ4 library (liblz4)")
-      return()
+if("@NANOARROW_IPC@" AND "@NANOARROW_IPC_WITH_LZ4@" AND NOT TARGET lz4::lz4)
+    find_package(lz4 QUIET)
+    if(NOT TARGET lz4::lz4)
+        find_dependency(PkgConfig)
+        pkg_check_modules(nanoarrow_lz4 QUIET IMPORTED_TARGET liblz4)
+        if(NOT nanoarrow_lz4_FOUND)
+            set(${CMAKE_FIND_PACKAGE_NAME}_FOUND FALSE)
+            set(${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
+                "nanoarrow IPC requires the LZ4 library (liblz4)"
+            )
+            return()
+        endif()
+        add_library(lz4::lz4 INTERFACE IMPORTED)
+        target_link_libraries(lz4::lz4 INTERFACE PkgConfig::nanoarrow_lz4)
     endif()
-    add_library(lz4::lz4 INTERFACE IMPORTED)
-    target_link_libraries(lz4::lz4 INTERFACE PkgConfig::nanoarrow_lz4)
-  endif()
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/nanoarrow-targets.cmake" REQUIRED)
 include("${CMAKE_CURRENT_LIST_DIR}/nanoarrow-config-version.cmake" REQUIRED)
 
 foreach(target nanoarrow nanoarrow_ipc nanoarrow_device nanoarrow_testing)
-  if(TARGET nanoarrow::${target}_static AND NOT TARGET nanoarrow::${target})
-    if(@NANOARROW_BUILD_SHARED_LIBS@)
-      add_library(nanoarrow::${target} ALIAS nanoarrow::${target}_shared)
-    else()
-      add_library(nanoarrow::${target} ALIAS nanoarrow::${target}_static)
+    if(TARGET nanoarrow::${target}_static AND NOT TARGET nanoarrow::${target})
+        if(@NANOARROW_BUILD_SHARED_LIBS@)
+            add_library(nanoarrow::${target} ALIAS nanoarrow::${target}_shared)
+        else()
+            add_library(nanoarrow::${target} ALIAS nanoarrow::${target}_static)
+        endif()
     endif()
-  endif()
 endforeach()
 
 set(${CMAKE_FIND_PACKAGE_NAME}_CONFIG "${CMAKE_CURRENT_LIST_FILE}")
