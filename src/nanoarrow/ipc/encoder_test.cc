@@ -1975,3 +1975,594 @@ TEST(NanoarrowIpcTest, NanoarrowIpcEncoderCompressorWithoutOutput) {
   EXPECT_THAT(error.message,
               ::testing::StartsWith("Compressor produced no output for a buffer of"));
 }
+
+// A struct array with one column of each type the encoder can slice, nulls included in
+// most, n rows. Row r of each column is a function of r alone.
+static void MakeSliceTestBatch(int64_t n, struct ArrowSchema* schema,
+                               struct ArrowArray* array) {
+  struct ArrowError error;
+  ASSERT_EQ(ArrowSchemaInitFromType(schema, NANOARROW_TYPE_STRUCT), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaAllocateChildren(schema, 14), NANOARROW_OK);
+  const std::pair<enum ArrowType, const char*> columns[] = {
+      {NANOARROW_TYPE_INT32, "i32"},        {NANOARROW_TYPE_INT64, "i64"},
+      {NANOARROW_TYPE_UINT8, "u8"},         {NANOARROW_TYPE_DOUBLE, "f64"},
+      {NANOARROW_TYPE_BOOL, "b"},           {NANOARROW_TYPE_STRING, "s"},
+      {NANOARROW_TYPE_LARGE_BINARY, "lb"},  {NANOARROW_TYPE_UNINITIALIZED, "fsb"},
+      {NANOARROW_TYPE_LIST, "l"},           {NANOARROW_TYPE_UNINITIALIZED, "fsl"},
+      {NANOARROW_TYPE_UNINITIALIZED, "st"}, {NANOARROW_TYPE_STRING_VIEW, "sv"},
+      {NANOARROW_TYPE_LARGE_LIST, "ll"},    {NANOARROW_TYPE_NA, "n"}};
+  for (int64_t c = 0; c < 14; ++c) {
+    struct ArrowSchema* child = schema->children[c];
+    ArrowSchemaInit(child);
+    ASSERT_EQ(ArrowSchemaSetName(child, columns[c].second), NANOARROW_OK);
+    if (columns[c].first != NANOARROW_TYPE_UNINITIALIZED) {
+      ASSERT_EQ(ArrowSchemaSetType(child, columns[c].first), NANOARROW_OK);
+    }
+  }
+  ASSERT_EQ(ArrowSchemaSetTypeFixedSize(schema->children[7],
+                                        NANOARROW_TYPE_FIXED_SIZE_BINARY, 3),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetType(schema->children[8]->children[0], NANOARROW_TYPE_INT16),
+            NANOARROW_OK);
+  ASSERT_EQ(
+      ArrowSchemaSetTypeFixedSize(schema->children[9], NANOARROW_TYPE_FIXED_SIZE_LIST, 2),
+      NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetType(schema->children[9]->children[0], NANOARROW_TYPE_INT32),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetTypeStruct(schema->children[10], 2), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetType(schema->children[10]->children[0], NANOARROW_TYPE_INT8),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[10]->children[0], "a"), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetType(schema->children[10]->children[1], NANOARROW_TYPE_STRING),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[10]->children[1], "b"), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetType(schema->children[12]->children[0], NANOARROW_TYPE_STRING),
+            NANOARROW_OK);
+
+  ASSERT_EQ(ArrowArrayInitFromSchema(array, schema, &error), NANOARROW_OK)
+      << error.message;
+  ASSERT_EQ(ArrowArrayStartAppending(array), NANOARROW_OK);
+  struct ArrowArray** col = array->children;
+  for (int64_t r = 0; r < n; ++r) {
+    std::string text;
+    if (r % 5 == 3) {
+      ASSERT_EQ(ArrowArrayAppendNull(col[0], 1), NANOARROW_OK);
+    } else {
+      ASSERT_EQ(ArrowArrayAppendInt(col[0], r * 7 - 100), NANOARROW_OK);
+    }
+    ASSERT_EQ(ArrowArrayAppendInt(col[1], r * 1000003), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayAppendUInt(col[2], static_cast<uint64_t>(r % 256)), NANOARROW_OK);
+    if (r % 7 == 0) {
+      ASSERT_EQ(ArrowArrayAppendNull(col[3], 1), NANOARROW_OK);
+    } else {
+      ASSERT_EQ(ArrowArrayAppendDouble(col[3], static_cast<double>(r) * 0.5),
+                NANOARROW_OK);
+    }
+    if (r % 4 == 1) {
+      ASSERT_EQ(ArrowArrayAppendNull(col[4], 1), NANOARROW_OK);
+    } else {
+      ASSERT_EQ(ArrowArrayAppendInt(col[4], r % 3 == 0), NANOARROW_OK);
+    }
+    if (r % 6 == 5) {
+      ASSERT_EQ(ArrowArrayAppendNull(col[5], 1), NANOARROW_OK);
+    } else {
+      text.assign(static_cast<size_t>(r % 5), static_cast<char>('a' + r % 26));
+      ASSERT_EQ(ArrowArrayAppendString(col[5],
+                                       {text.data(), static_cast<int64_t>(text.size())}),
+                NANOARROW_OK);
+    }
+    uint8_t bytes[4];
+    for (int k = 0; k < 4; ++k) {
+      bytes[k] = static_cast<uint8_t>(r + k);
+    }
+    ASSERT_EQ(ArrowArrayAppendBytes(col[6], {{bytes}, r % 4}), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayAppendBytes(col[7], {{bytes}, 3}), NANOARROW_OK);
+    if (r % 9 == 4) {
+      ASSERT_EQ(ArrowArrayAppendNull(col[8], 1), NANOARROW_OK);
+    } else {
+      for (int64_t k = 0; k < r % 4; ++k) {
+        ASSERT_EQ(ArrowArrayAppendInt(col[8]->children[0], r * 10 + k), NANOARROW_OK);
+      }
+      ASSERT_EQ(ArrowArrayFinishElement(col[8]), NANOARROW_OK);
+    }
+    if (r % 8 == 2) {
+      ASSERT_EQ(ArrowArrayAppendNull(col[9], 1), NANOARROW_OK);
+    } else {
+      ASSERT_EQ(ArrowArrayAppendInt(col[9]->children[0], r), NANOARROW_OK);
+      ASSERT_EQ(ArrowArrayAppendInt(col[9]->children[0], -r), NANOARROW_OK);
+      ASSERT_EQ(ArrowArrayFinishElement(col[9]), NANOARROW_OK);
+    }
+    if (r % 10 == 9) {
+      ASSERT_EQ(ArrowArrayAppendNull(col[10], 1), NANOARROW_OK);
+    } else {
+      ASSERT_EQ(ArrowArrayAppendInt(col[10]->children[0], r % 100), NANOARROW_OK);
+      text = "b" + std::to_string(r);
+      ASSERT_EQ(ArrowArrayAppendString(col[10]->children[1],
+                                       {text.data(), static_cast<int64_t>(text.size())}),
+                NANOARROW_OK);
+      ASSERT_EQ(ArrowArrayFinishElement(col[10]), NANOARROW_OK);
+    }
+    if (r % 11 == 7) {
+      ASSERT_EQ(ArrowArrayAppendNull(col[11], 1), NANOARROW_OK);
+    } else {
+      // Long enough from r = 7 on to live in a variadic buffer
+      text = "view-" + std::string(static_cast<size_t>(r % 20), 'x') + std::to_string(r);
+      ASSERT_EQ(ArrowArrayAppendString(col[11],
+                                       {text.data(), static_cast<int64_t>(text.size())}),
+                NANOARROW_OK);
+    }
+    if (r % 13 == 6) {
+      ASSERT_EQ(ArrowArrayAppendNull(col[12], 1), NANOARROW_OK);
+    } else {
+      for (int64_t k = 0; k < r % 3; ++k) {
+        text = "e" + std::to_string(r) + "_" + std::to_string(k);
+        ASSERT_EQ(
+            ArrowArrayAppendString(col[12]->children[0],
+                                   {text.data(), static_cast<int64_t>(text.size())}),
+            NANOARROW_OK);
+      }
+      ASSERT_EQ(ArrowArrayFinishElement(col[12]), NANOARROW_OK);
+    }
+    ASSERT_EQ(ArrowArrayAppendNull(col[13], 1), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayFinishElement(array), NANOARROW_OK);
+  }
+  ASSERT_EQ(ArrowArrayFinishBuildingDefault(array, &error), NANOARROW_OK)
+      << error.message;
+}
+
+// Element i of expected and element j of actual hold the same value (indices are
+// logical: each view's own offset is added by the getters)
+static void ExpectSameElement(const struct ArrowArrayView* expected, int64_t i,
+                              const struct ArrowArrayView* actual, int64_t j,
+                              const std::string& where) {
+  ASSERT_EQ(expected->storage_type, actual->storage_type) << where;
+  ASSERT_EQ(ArrowArrayViewIsNull(expected, i), ArrowArrayViewIsNull(actual, j)) << where;
+  if (ArrowArrayViewIsNull(expected, i)) {
+    return;
+  }
+
+  switch (expected->storage_type) {
+    case NANOARROW_TYPE_INT8:
+    case NANOARROW_TYPE_INT16:
+    case NANOARROW_TYPE_INT32:
+    case NANOARROW_TYPE_INT64:
+    case NANOARROW_TYPE_BOOL:
+      EXPECT_EQ(ArrowArrayViewGetIntUnsafe(expected, i),
+                ArrowArrayViewGetIntUnsafe(actual, j))
+          << where;
+      break;
+    case NANOARROW_TYPE_UINT8:
+      EXPECT_EQ(ArrowArrayViewGetUIntUnsafe(expected, i),
+                ArrowArrayViewGetUIntUnsafe(actual, j))
+          << where;
+      break;
+    case NANOARROW_TYPE_DOUBLE:
+      EXPECT_EQ(ArrowArrayViewGetDoubleUnsafe(expected, i),
+                ArrowArrayViewGetDoubleUnsafe(actual, j))
+          << where;
+      break;
+    case NANOARROW_TYPE_STRING:
+    case NANOARROW_TYPE_LARGE_BINARY:
+    case NANOARROW_TYPE_FIXED_SIZE_BINARY:
+    case NANOARROW_TYPE_STRING_VIEW: {
+      struct ArrowBufferView e = ArrowArrayViewGetBytesUnsafe(expected, i);
+      struct ArrowBufferView a = ArrowArrayViewGetBytesUnsafe(actual, j);
+      EXPECT_EQ(std::string(e.data.as_char, static_cast<size_t>(e.size_bytes)),
+                std::string(a.data.as_char, static_cast<size_t>(a.size_bytes)))
+          << where;
+      break;
+    }
+    case NANOARROW_TYPE_LIST:
+    case NANOARROW_TYPE_LARGE_LIST: {
+      int64_t e0 = ArrowArrayViewListChildOffset(expected, expected->offset + i);
+      int64_t e1 = ArrowArrayViewListChildOffset(expected, expected->offset + i + 1);
+      int64_t a0 = ArrowArrayViewListChildOffset(actual, actual->offset + j);
+      int64_t a1 = ArrowArrayViewListChildOffset(actual, actual->offset + j + 1);
+      ASSERT_EQ(e1 - e0, a1 - a0) << where;
+      for (int64_t k = 0; k < e1 - e0; ++k) {
+        ExpectSameElement(expected->children[0], e0 + k, actual->children[0], a0 + k,
+                          where + "[" + std::to_string(k) + "]");
+      }
+      break;
+    }
+    case NANOARROW_TYPE_FIXED_SIZE_LIST: {
+      int64_t size = expected->layout.child_size_elements;
+      for (int64_t k = 0; k < size; ++k) {
+        ExpectSameElement(expected->children[0], (expected->offset + i) * size + k,
+                          actual->children[0], (actual->offset + j) * size + k,
+                          where + "[" + std::to_string(k) + "]");
+      }
+      break;
+    }
+    case NANOARROW_TYPE_STRUCT:
+      for (int64_t c = 0; c < expected->n_children; ++c) {
+        ExpectSameElement(expected->children[c], expected->offset + i,
+                          actual->children[c], actual->offset + j,
+                          where + "." + std::to_string(c));
+      }
+      break;
+    default:
+      FAIL() << where << ": type not covered by this check";
+  }
+}
+
+TEST(NanoarrowIpcTest, NanoarrowIpcEncoderSlices) {
+  // Rows [offset, offset + length) of a record batch, for every offset mod 8 and lengths
+  // around a byte, given either to the struct (whose offset applies to its children) or
+  // to each column. The decoded batch must hold exactly those rows.
+  const int64_t n = 50;
+  struct ArrowError error;
+  nanoarrow::UniqueSchema schema;
+  nanoarrow::UniqueArray array;
+  MakeSliceTestBatch(n, schema.get(), array.get());
+  if (HasFatalFailure()) {
+    return;
+  }
+
+  nanoarrow::UniqueArrayView source;
+  ASSERT_EQ(ArrowArrayViewInitFromSchema(source.get(), schema.get(), &error),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayViewSetArray(source.get(), array.get(), &error), NANOARROW_OK)
+      << error.message;
+
+  nanoarrow::UniqueArrayView view;
+  ASSERT_EQ(ArrowArrayViewInitFromSchema(view.get(), schema.get(), &error), NANOARROW_OK);
+
+  nanoarrow::ipc::UniqueEncoder encoder;
+  ASSERT_EQ(ArrowIpcEncoderInit(encoder.get()), NANOARROW_OK);
+  int64_t n_checked = 0;
+  for (int by_column = 0; by_column < 2; ++by_column) {
+    for (int64_t offset = 0; offset < 18; ++offset) {
+      for (int64_t length : {int64_t{0}, int64_t{1}, int64_t{7}, int64_t{8}, int64_t{9},
+                             int64_t{23}, n - offset}) {
+        if (offset + length > n) {
+          continue;
+        }
+        const std::string where = std::string(by_column ? "column" : "struct") +
+                                  " offset " + std::to_string(offset) + " length " +
+                                  std::to_string(length);
+
+        // A shallow copy of the batch (sharing its buffers) carrying the slice
+        struct ArrowArray slice = *array.get();
+        std::vector<struct ArrowArray> children(static_cast<size_t>(array->n_children));
+        std::vector<struct ArrowArray*> child_pointers(children.size());
+        for (size_t c = 0; c < children.size(); ++c) {
+          children[c] = *array->children[c];
+          child_pointers[c] = &children[c];
+          if (by_column) {
+            children[c].offset = offset;
+            children[c].length = length;
+            children[c].null_count = -1;
+          }
+        }
+        slice.children = child_pointers.data();
+        slice.offset = by_column ? 0 : offset;
+        slice.length = length;
+        slice.release = nullptr;
+        ASSERT_EQ(ArrowArrayViewSetArray(view.get(), &slice, &error), NANOARROW_OK)
+            << where << ": " << error.message;
+
+        nanoarrow::UniqueBuffer message, body;
+        ASSERT_EQ(ArrowIpcEncoderEncodeSimpleRecordBatch(encoder.get(), view.get(),
+                                                         body.get(), &error),
+                  NANOARROW_OK)
+            << where << ": " << error.message;
+        ASSERT_EQ(ArrowIpcEncoderFinalizeBuffer(encoder.get(), /*encapsulate=*/true,
+                                                message.get()),
+                  NANOARROW_OK);
+
+        nanoarrow::ipc::UniqueDecoder decoder;
+        ASSERT_EQ(ArrowIpcDecoderInit(decoder.get()), NANOARROW_OK);
+        ASSERT_EQ(ArrowIpcDecoderSetSchema(decoder.get(), schema.get(), &error),
+                  NANOARROW_OK)
+            << error.message;
+        struct ArrowBufferView message_view = {{message->data}, message->size_bytes};
+        ASSERT_EQ(ArrowIpcDecoderDecodeHeader(decoder.get(), message_view, &error),
+                  NANOARROW_OK)
+            << where << ": " << error.message;
+        struct ArrowArrayView* decoded;
+        struct ArrowBufferView body_view = {{body->data}, body->size_bytes};
+        ASSERT_EQ(ArrowIpcDecoderDecodeArrayView(decoder.get(), body_view, -1, &decoded,
+                                                 &error),
+                  NANOARROW_OK)
+            << where << ": " << error.message;
+        ASSERT_EQ(
+            ArrowArrayViewValidate(decoded, NANOARROW_VALIDATION_LEVEL_FULL, &error),
+            NANOARROW_OK)
+            << where << ": " << error.message;
+
+        ASSERT_EQ(decoded->length, length) << where;
+        for (int64_t c = 0; c < decoded->n_children; ++c) {
+          ASSERT_EQ(decoded->children[c]->length, length) << where;
+          ASSERT_EQ(decoded->children[c]->null_count,
+                    ArrowArrayViewComputeNullCount(decoded->children[c]))
+              << where << " column " << c;
+          for (int64_t i = 0; i < length; ++i) {
+            ExpectSameElement(
+                source->children[c], offset + i, decoded->children[c], i,
+                where + " column " + std::to_string(c) + " row " + std::to_string(i));
+            ++n_checked;
+          }
+        }
+      }
+    }
+  }
+  EXPECT_GT(n_checked, 0);
+}
+
+TEST(NanoarrowIpcTest, NanoarrowIpcEncoderSliceWritesOnlyItsRows) {
+  // A slice's body holds its rows, not the buffers it was sliced from: 10 int64 values
+  // are 80 bytes, plus 8 for the validity bitmap (2 bytes, padded) when there are nulls,
+  // at a byte-aligned offset and at an offset that is not
+  struct ArrowError error;
+  for (int with_nulls = 0; with_nulls < 2; ++with_nulls) {
+    nanoarrow::UniqueSchema schema;
+    ASSERT_EQ(ArrowSchemaInitFromType(schema.get(), NANOARROW_TYPE_STRUCT), NANOARROW_OK);
+    ASSERT_EQ(ArrowSchemaAllocateChildren(schema.get(), 1), NANOARROW_OK);
+    ASSERT_EQ(ArrowSchemaInitFromType(schema->children[0], NANOARROW_TYPE_INT64),
+              NANOARROW_OK);
+    ASSERT_EQ(ArrowSchemaSetName(schema->children[0], "x"), NANOARROW_OK);
+
+    nanoarrow::UniqueArray array;
+    ASSERT_EQ(ArrowArrayInitFromSchema(array.get(), schema.get(), &error), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayStartAppending(array.get()), NANOARROW_OK);
+    for (int64_t r = 0; r < 1000; ++r) {
+      if (with_nulls && r % 3 == 0) {
+        ASSERT_EQ(ArrowArrayAppendNull(array->children[0], 1), NANOARROW_OK);
+      } else {
+        ASSERT_EQ(ArrowArrayAppendInt(array->children[0], r), NANOARROW_OK);
+      }
+      ASSERT_EQ(ArrowArrayFinishElement(array.get()), NANOARROW_OK);
+    }
+    ASSERT_EQ(ArrowArrayFinishBuildingDefault(array.get(), &error), NANOARROW_OK);
+
+    for (int64_t offset : {int64_t{104}, int64_t{101}}) {
+      array->offset = offset;
+      array->length = 10;
+      nanoarrow::UniqueArrayView view;
+      ASSERT_EQ(ArrowArrayViewInitFromSchema(view.get(), schema.get(), &error),
+                NANOARROW_OK);
+      ASSERT_EQ(ArrowArrayViewSetArray(view.get(), array.get(), &error), NANOARROW_OK)
+          << error.message;
+
+      nanoarrow::ipc::UniqueEncoder encoder;
+      ASSERT_EQ(ArrowIpcEncoderInit(encoder.get()), NANOARROW_OK);
+      nanoarrow::UniqueBuffer body;
+      ASSERT_EQ(ArrowIpcEncoderEncodeSimpleRecordBatch(encoder.get(), view.get(),
+                                                       body.get(), &error),
+                NANOARROW_OK)
+          << error.message;
+      EXPECT_EQ(body->size_bytes, with_nulls ? 88 : 80) << "offset " << offset;
+    }
+  }
+}
+
+TEST(NanoarrowIpcTest, NanoarrowIpcEncoderChecksTheOffsetsOfASlice) {
+  // Validation at the default level checks only an array's first and last offsets, so
+  // a slice whose own first and last offsets are out of order or past the end of the
+  // values must be refused rather than read
+  struct ArrowError error;
+  nanoarrow::UniqueSchema schema;
+  ASSERT_EQ(ArrowSchemaInitFromType(schema.get(), NANOARROW_TYPE_STRUCT), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaAllocateChildren(schema.get(), 1), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaInitFromType(schema->children[0], NANOARROW_TYPE_STRING),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[0], "s"), NANOARROW_OK);
+
+  // (middle offset to corrupt, its value, slice offset, slice length)
+  const int64_t cases[][4] = {{2, 7, 2, 1}, {1, 100, 0, 1}};
+  for (const auto& c : cases) {
+    nanoarrow::UniqueArray array;
+    ASSERT_EQ(ArrowArrayInitFromSchema(array.get(), schema.get(), &error), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayStartAppending(array.get()), NANOARROW_OK);
+    for (const char* value : {"aa", "bb", "cc", "dd"}) {
+      ASSERT_EQ(ArrowArrayAppendString(array->children[0], ArrowCharView(value)),
+                NANOARROW_OK);
+      ASSERT_EQ(ArrowArrayFinishElement(array.get()), NANOARROW_OK);
+    }
+    ASSERT_EQ(ArrowArrayFinishBuildingDefault(array.get(), &error), NANOARROW_OK);
+    int32_t* offsets = const_cast<int32_t*>(
+        reinterpret_cast<const int32_t*>(array->children[0]->buffers[1]));
+    offsets[c[0]] = static_cast<int32_t>(c[1]);
+    array->offset = c[2];
+    array->length = c[3];
+
+    nanoarrow::UniqueArrayView view;
+    ASSERT_EQ(ArrowArrayViewInitFromSchema(view.get(), schema.get(), &error),
+              NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayViewSetArray(view.get(), array.get(), &error), NANOARROW_OK)
+        << error.message;
+    nanoarrow::ipc::UniqueEncoder encoder;
+    ASSERT_EQ(ArrowIpcEncoderInit(encoder.get()), NANOARROW_OK);
+    nanoarrow::UniqueBuffer body;
+    EXPECT_EQ(ArrowIpcEncoderEncodeSimpleRecordBatch(encoder.get(), view.get(),
+                                                     body.get(), &error),
+              EINVAL);
+    EXPECT_THAT(error.message, ::testing::HasSubstr("Cannot slice a string array"));
+  }
+}
+
+TEST(NanoarrowIpcTest, NanoarrowIpcEncoderSlicesNestedStructs) {
+  // struct<inner: struct<x: int32>, y: int64> of 20 rows, x = 100 + r, y = r. A struct's
+  // offset applies to its children: Arrow C++ exports outer.slice(3, 5) as an outer
+  // offset of 3 over children of offset 0 and length 20, and reads y = 3..7 and
+  // x = 103..107 from it. With the inner struct also given an offset of 2, x moves by 2
+  // more and y does not.
+  struct ArrowError error;
+  nanoarrow::UniqueSchema schema;
+  ASSERT_EQ(ArrowSchemaInitFromType(schema.get(), NANOARROW_TYPE_STRUCT), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaAllocateChildren(schema.get(), 2), NANOARROW_OK);
+  ArrowSchemaInit(schema->children[0]);
+  ASSERT_EQ(ArrowSchemaSetTypeStruct(schema->children[0], 1), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[0], "inner"), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetType(schema->children[0]->children[0], NANOARROW_TYPE_INT32),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[0]->children[0], "x"), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaInitFromType(schema->children[1], NANOARROW_TYPE_INT64),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[1], "y"), NANOARROW_OK);
+
+  nanoarrow::UniqueArray array;
+  ASSERT_EQ(ArrowArrayInitFromSchema(array.get(), schema.get(), &error), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayStartAppending(array.get()), NANOARROW_OK);
+  for (int64_t r = 0; r < 20; ++r) {
+    ASSERT_EQ(ArrowArrayAppendInt(array->children[0]->children[0], 100 + r),
+              NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayFinishElement(array->children[0]), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayAppendInt(array->children[1], r), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayFinishElement(array.get()), NANOARROW_OK);
+  }
+  ASSERT_EQ(ArrowArrayFinishBuildingDefault(array.get(), &error), NANOARROW_OK);
+
+  for (int64_t inner_offset : {int64_t{0}, int64_t{2}}) {
+    array->offset = 3;
+    array->length = 5;
+    array->children[0]->offset = inner_offset;
+    array->children[0]->length = 20 - inner_offset;
+    nanoarrow::UniqueArrayView view;
+    ASSERT_EQ(ArrowArrayViewInitFromSchema(view.get(), schema.get(), &error),
+              NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayViewSetArray(view.get(), array.get(), &error), NANOARROW_OK)
+        << error.message;
+
+    nanoarrow::ipc::UniqueEncoder encoder;
+    ASSERT_EQ(ArrowIpcEncoderInit(encoder.get()), NANOARROW_OK);
+    nanoarrow::UniqueBuffer message, body;
+    ASSERT_EQ(ArrowIpcEncoderEncodeSimpleRecordBatch(encoder.get(), view.get(),
+                                                     body.get(), &error),
+              NANOARROW_OK)
+        << error.message;
+    ASSERT_EQ(
+        ArrowIpcEncoderFinalizeBuffer(encoder.get(), /*encapsulate=*/true, message.get()),
+        NANOARROW_OK);
+
+    nanoarrow::ipc::UniqueDecoder decoder;
+    ASSERT_EQ(ArrowIpcDecoderInit(decoder.get()), NANOARROW_OK);
+    ASSERT_EQ(ArrowIpcDecoderSetSchema(decoder.get(), schema.get(), &error),
+              NANOARROW_OK);
+    struct ArrowBufferView message_view = {{message->data}, message->size_bytes};
+    ASSERT_EQ(ArrowIpcDecoderDecodeHeader(decoder.get(), message_view, &error),
+              NANOARROW_OK)
+        << error.message;
+    struct ArrowArrayView* decoded;
+    struct ArrowBufferView body_view = {{body->data}, body->size_bytes};
+    ASSERT_EQ(
+        ArrowIpcDecoderDecodeArrayView(decoder.get(), body_view, -1, &decoded, &error),
+        NANOARROW_OK)
+        << error.message;
+    ASSERT_EQ(decoded->length, 5);
+    ASSERT_EQ(decoded->children[0]->length, 5);
+    ASSERT_EQ(decoded->children[0]->children[0]->length, 5);
+    for (int64_t i = 0; i < 5; ++i) {
+      EXPECT_EQ(ArrowArrayViewGetIntUnsafe(decoded->children[1], i), 3 + i);
+      EXPECT_EQ(ArrowArrayViewGetIntUnsafe(decoded->children[0]->children[0], i),
+                103 + inner_offset + i)
+          << "inner offset " << inner_offset;
+    }
+  }
+}
+
+TEST(NanoarrowIpcTest, NanoarrowIpcEncoderChecksTheRangeOfAView) {
+  // An array view need not have been validated: a negative offset, a parent longer than
+  // its child, nulls without a validity buffer, or a buffer smaller than the slice
+  // reads are refused, not read
+  struct ArrowError error;
+  nanoarrow::UniqueSchema schema;
+  ASSERT_EQ(ArrowSchemaInitFromType(schema.get(), NANOARROW_TYPE_STRUCT), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaAllocateChildren(schema.get(), 1), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaInitFromType(schema->children[0], NANOARROW_TYPE_INT32),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[0], "x"), NANOARROW_OK);
+
+  nanoarrow::UniqueArray array;
+  ASSERT_EQ(ArrowArrayInitFromSchema(array.get(), schema.get(), &error), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayStartAppending(array.get()), NANOARROW_OK);
+  for (int32_t r = 0; r < 4; ++r) {
+    ASSERT_EQ(ArrowArrayAppendInt(array->children[0], r), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayFinishElement(array.get()), NANOARROW_OK);
+  }
+  ASSERT_EQ(ArrowArrayFinishBuildingDefault(array.get(), &error), NANOARROW_OK);
+  ASSERT_EQ(array->children[0]->buffers[0], nullptr);
+
+  const char* const expected_messages[] = {"negative", "the child holds 4 elements",
+                                           "nulls but no validity buffer",
+                                           "holds 4 bytes, not 16"};
+  for (int c = 0; c < 4; ++c) {
+    nanoarrow::UniqueArrayView view;
+    ASSERT_EQ(ArrowArrayViewInitFromSchema(view.get(), schema.get(), &error),
+              NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayViewSetArray(view.get(), array.get(), &error), NANOARROW_OK)
+        << error.message;
+    if (c == 0) {
+      view->children[0]->offset = -1;
+    } else if (c == 1) {
+      view->length = 10;
+    } else if (c == 2) {
+      view->children[0]->null_count = 2;
+    } else {
+      // A slice of a column whose data buffer is smaller than its length says
+      view->offset = 1;
+      view->length = 3;
+      view->children[0]->buffer_views[1].size_bytes = 4;
+    }
+    const char* expected = expected_messages[c];
+
+    nanoarrow::ipc::UniqueEncoder encoder;
+    ASSERT_EQ(ArrowIpcEncoderInit(encoder.get()), NANOARROW_OK);
+    nanoarrow::UniqueBuffer body;
+    error.message[0] = '\0';
+    EXPECT_EQ(ArrowIpcEncoderEncodeSimpleRecordBatch(encoder.get(), view.get(),
+                                                     body.get(), &error),
+              EINVAL)
+        << "case " << c;
+    EXPECT_THAT(error.message, ::testing::HasSubstr(expected)) << "case " << c;
+  }
+}
+
+TEST(NanoarrowIpcTest, NanoarrowIpcEncoderRejectsSlicedUnion) {
+  // A slice reaching a union is refused with an error that names the type; the same
+  // array without an offset is encoded
+  struct ArrowError error;
+  nanoarrow::UniqueSchema schema;
+  ASSERT_EQ(ArrowSchemaInitFromType(schema.get(), NANOARROW_TYPE_STRUCT), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaAllocateChildren(schema.get(), 1), NANOARROW_OK);
+  ArrowSchemaInit(schema->children[0]);
+  ASSERT_EQ(ArrowSchemaSetTypeUnion(schema->children[0], NANOARROW_TYPE_DENSE_UNION, 1),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[0], "u"), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetType(schema->children[0]->children[0], NANOARROW_TYPE_INT32),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[0]->children[0], "i"), NANOARROW_OK);
+
+  nanoarrow::UniqueArray array;
+  ASSERT_EQ(ArrowArrayInitFromSchema(array.get(), schema.get(), &error), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayStartAppending(array.get()), NANOARROW_OK);
+  for (int32_t r = 0; r < 3; ++r) {
+    ASSERT_EQ(ArrowArrayAppendInt(array->children[0]->children[0], r), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayFinishUnionElement(array->children[0], 0), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayFinishElement(array.get()), NANOARROW_OK);
+  }
+  ASSERT_EQ(ArrowArrayFinishBuildingDefault(array.get(), &error), NANOARROW_OK);
+
+  for (int64_t offset : {int64_t{0}, int64_t{1}}) {
+    array->offset = offset;
+    array->length = 3 - offset;
+    nanoarrow::UniqueArrayView view;
+    ASSERT_EQ(ArrowArrayViewInitFromSchema(view.get(), schema.get(), &error),
+              NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayViewSetArray(view.get(), array.get(), &error), NANOARROW_OK)
+        << error.message;
+    nanoarrow::ipc::UniqueEncoder encoder;
+    ASSERT_EQ(ArrowIpcEncoderInit(encoder.get()), NANOARROW_OK);
+    nanoarrow::UniqueBuffer body;
+    error.message[0] = '\0';
+    int code = ArrowIpcEncoderEncodeSimpleRecordBatch(encoder.get(), view.get(),
+                                                      body.get(), &error);
+    if (offset == 0) {
+      EXPECT_EQ(code, NANOARROW_OK) << error.message;
+    } else {
+      EXPECT_EQ(code, ENOTSUP);
+      EXPECT_THAT(error.message, ::testing::HasSubstr("dense_union"));
+    }
+  }
+}
