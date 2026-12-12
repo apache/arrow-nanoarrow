@@ -17,21 +17,19 @@
 
 cmake_minimum_required(VERSION 3.18)
 project(flatcc_consumer C)
-set(NANOARROW_IPC
-    ON
-    CACHE BOOL "")
+set(NANOARROW_IPC ON CACHE BOOL "")
 add_subdirectory("${NANOARROW_SOURCE}" nanoarrow)
 # Verify discovery as well as linking: a Release fallback can otherwise hide a
 # missed unsuffixed Debug library.
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND EXPECT_DEBUG)
-  if(NOT NANOARROW_FLATCC_LIBRARY_DEBUG MATCHES "/debug/lib/")
-    message(FATAL_ERROR "Did not select the external Debug runtime")
-  endif()
+    if(NOT NANOARROW_FLATCC_LIBRARY_DEBUG MATCHES "/debug/lib/")
+        message(FATAL_ERROR "Did not select the external Debug runtime")
+    endif()
 endif()
 if(EXPECT_STATIC AND NOT WIN32)
-  if(NOT NANOARROW_FLATCC_LIBRARY MATCHES "[.]a$")
-    message(FATAL_ERROR "Did not prefer the static runtime")
-  endif()
+    if(NOT NANOARROW_FLATCC_LIBRARY MATCHES "[.]a$")
+        message(FATAL_ERROR "Did not prefer the static runtime")
+    endif()
 endif()
 add_executable(consumer main.c)
 target_link_libraries(consumer PRIVATE nanoarrow::nanoarrow_ipc)

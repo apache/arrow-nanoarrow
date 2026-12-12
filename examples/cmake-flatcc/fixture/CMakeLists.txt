@@ -17,23 +17,35 @@
 
 cmake_minimum_required(VERSION 3.18)
 project(flatcc_fixture C)
-add_library(flatccrt
-            ${RUNTIME_TYPE}
-            "${NANOARROW_SOURCE}/thirdparty/flatcc/src/runtime/builder.c"
-            "${NANOARROW_SOURCE}/thirdparty/flatcc/src/runtime/emitter.c"
-            "${NANOARROW_SOURCE}/thirdparty/flatcc/src/runtime/verifier.c"
-            "${NANOARROW_SOURCE}/thirdparty/flatcc/src/runtime/refmap.c")
-target_include_directories(flatccrt
-                           PRIVATE "${NANOARROW_SOURCE}/thirdparty/flatcc/include")
-set_target_properties(flatccrt
-                      PROPERTIES POSITION_INDEPENDENT_CODE ON
-                                 WINDOWS_EXPORT_ALL_SYMBOLS ON
-                                 DEBUG_POSTFIX "${RUNTIME_DEBUG_POSTFIX}")
+add_library(
+    flatccrt
+    ${RUNTIME_TYPE}
+    "${NANOARROW_SOURCE}/thirdparty/flatcc/src/runtime/builder.c"
+    "${NANOARROW_SOURCE}/thirdparty/flatcc/src/runtime/emitter.c"
+    "${NANOARROW_SOURCE}/thirdparty/flatcc/src/runtime/verifier.c"
+    "${NANOARROW_SOURCE}/thirdparty/flatcc/src/runtime/refmap.c"
+)
+target_include_directories(
+    flatccrt
+    PRIVATE "${NANOARROW_SOURCE}/thirdparty/flatcc/include"
+)
+set_target_properties(
+    flatccrt
+    PROPERTIES
+        POSITION_INDEPENDENT_CODE ON
+        WINDOWS_EXPORT_ALL_SYMBOLS ON
+        DEBUG_POSTFIX "${RUNTIME_DEBUG_POSTFIX}"
+)
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-  set(subdir "debug/")
+    set(subdir "debug/")
 endif()
-install(TARGETS flatccrt
-        ARCHIVE DESTINATION "${subdir}lib"
-        LIBRARY DESTINATION "${subdir}lib"
-        RUNTIME DESTINATION "${subdir}bin")
-install(DIRECTORY "${NANOARROW_SOURCE}/thirdparty/flatcc/include/" DESTINATION include)
+install(
+    TARGETS flatccrt
+    ARCHIVE DESTINATION "${subdir}lib"
+    LIBRARY DESTINATION "${subdir}lib"
+    RUNTIME DESTINATION "${subdir}bin"
+)
+install(
+    DIRECTORY "${NANOARROW_SOURCE}/thirdparty/flatcc/include/"
+    DESTINATION include
+)

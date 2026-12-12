@@ -24,15 +24,15 @@ project(NanoArrowExampleCMakeIpc)
 # See examples/cmake-minimal for why this is a good idea
 set(NANOARROW_NAMESPACE "ExampleCmakeIpc")
 
-set(NANOARROW_IPC
-    ON
-    CACHE INTERNAL "Turn on Ipc")
-fetchcontent_declare(# The name 'nanoarrow' is important here: it allows the IPC extension
-                     # to link to the same version of nanoarrow as your library/application
-                     nanoarrow
-                     # See examples/cmake-minimal for how to specify a GIT repository or URL
-                     SOURCE_DIR ${CMAKE_CURRENT_LIST_DIR}/../..)
-fetchcontent_makeavailable(nanoarrow)
+set(NANOARROW_IPC ON CACHE INTERNAL "Turn on Ipc")
+FetchContent_Declare(
+    # The name 'nanoarrow' is important here: it allows the IPC extension
+    # to link to the same version of nanoarrow as your library/application
+    nanoarrow
+    # See examples/cmake-minimal for how to specify a GIT repository or URL
+    SOURCE_DIR ${CMAKE_CURRENT_LIST_DIR}/../..
+)
+FetchContent_MakeAvailable(nanoarrow)
 target_compile_options(nanoarrow_static PUBLIC -DNANOARROW_IPC=ON)
 unset(NANOARROW_IPC)
 
@@ -44,9 +44,11 @@ add_library(example_cmake_ipc_library src/library.c)
 
 # Always use PRIVATE to hide nanoarrow's headers from a
 # target that in turn uses your library.
-target_link_libraries(example_cmake_ipc_library
-                      PRIVATE nanoarrow_ipc_static
-                      PRIVATE nanoarrow_static)
+target_link_libraries(
+    example_cmake_ipc_library
+    PRIVATE nanoarrow_ipc_static
+    PRIVATE nanoarrow_static
+)
 
 # Add the executable and link it against the library
 add_executable(example_cmake_ipc_app src/app.c)
