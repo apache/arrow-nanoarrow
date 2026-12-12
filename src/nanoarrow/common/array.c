@@ -1014,10 +1014,59 @@ static ArrowErrorCode ArrowArrayReserveInternal(struct ArrowArray* array,
   return NANOARROW_OK;
 }
 
+// Check that the sizes ArrowArrayViewSetLength() calculates for this length fit
+// within an int64 (recursively, mirroring ArrowArrayViewSetLength())
+static ArrowErrorCode ArrowArrayViewCheckLength(const struct ArrowArrayView* array_view,
+                                                int64_t length) {
+  for (int i = 0; i < NANOARROW_MAX_FIXED_BUFFERS; i++) {
+    int64_t element_size_bits = array_view->layout.element_size_bits[i];
+    if (element_size_bits > 0 && length > (INT64_MAX - 8) / element_size_bits - 1) {
+      return EINVAL;
+    }
+  }
+
+  switch (array_view->storage_type) {
+    case NANOARROW_TYPE_STRUCT:
+    case NANOARROW_TYPE_SPARSE_UNION:
+      for (int64_t i = 0; i < array_view->n_children; i++) {
+        NANOARROW_RETURN_NOT_OK(
+            ArrowArrayViewCheckLength(array_view->children[i], length));
+      }
+      break;
+    case NANOARROW_TYPE_FIXED_SIZE_LIST:
+      if (array_view->n_children >= 1) {
+        int64_t child_size_elements = array_view->layout.child_size_elements;
+        if (child_size_elements > 0 && length > INT64_MAX / child_size_elements) {
+          return EINVAL;
+        }
+
+        NANOARROW_RETURN_NOT_OK(ArrowArrayViewCheckLength(array_view->children[0],
+                                                          length * child_size_elements));
+      }
+      break;
+    default:
+      break;
+  }
+
+  return NANOARROW_OK;
+}
+
 ArrowErrorCode ArrowArrayReserve(struct ArrowArray* array,
                                  int64_t additional_size_elements) {
+  if (additional_size_elements > INT64_MAX - array->length) {
+    return EINVAL;
+  }
+
   struct ArrowArrayView array_view;
   NANOARROW_RETURN_NOT_OK(ArrowArrayViewInitFromArray(&array_view, array, NULL));
+
+  // Make sure the theoretical buffer sizes below don't overflow
+  int check_result =
+      ArrowArrayViewCheckLength(&array_view, array->length + additional_size_elements);
+  if (check_result != NANOARROW_OK) {
+    ArrowArrayViewReset(&array_view);
+    return check_result;
+  }
 
   // Calculate theoretical buffer sizes (recursively)
   ArrowArrayViewSetLength(&array_view, array->length + additional_size_elements);
