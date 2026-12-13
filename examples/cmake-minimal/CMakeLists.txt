@@ -30,14 +30,14 @@ project(NanoArrowExampleCMakeMinimal)
 set(NANOARROW_NAMESPACE "ExampleCmakeMinimal")
 
 FetchContent_Declare(
-    nanoarrow_example_cmake_minimal
-    # We use SOURCE_DIR here to point to the version of nanoarrow represented
-    # by this checkout of the repo; however, you can use any of the methods
-    # supported by FetchContent_Declare, e.g.:
-    # GIT_REPOSITORY https://github.com/apache/arrow-nanoarrow.git
-    # GIT_TAG some_commit_hash
-    # GIT_SHALLOW TRUE
-    SOURCE_DIR ${CMAKE_CURRENT_LIST_DIR}/../..
+  nanoarrow_example_cmake_minimal
+  # We use SOURCE_DIR here to point to the version of nanoarrow represented
+  # by this checkout of the repo; however, you can use any of the methods
+  # supported by FetchContent_Declare, e.g.:
+  # GIT_REPOSITORY https://github.com/apache/arrow-nanoarrow.git
+  # GIT_TAG some_commit_hash
+  # GIT_SHALLOW TRUE
+  SOURCE_DIR ${CMAKE_CURRENT_LIST_DIR}/../..
 )
 
 FetchContent_MakeAvailable(nanoarrow_example_cmake_minimal)
