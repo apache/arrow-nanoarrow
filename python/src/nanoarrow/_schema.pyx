@@ -107,8 +107,7 @@ cpdef assert_type_equal(actual, expected, bint check_nullability):
 
 
 cdef class CArrowTimeUnit:
-    """
-    Wrapper around ArrowTimeUnit to provide implementations in Python access
+    """Wrapper around ArrowTimeUnit to provide implementations in Python access
     to the values.
     """
 
@@ -289,9 +288,7 @@ cdef class CSchema:
         )
 
     def __arrow_c_schema__(self):
-        """
-        Export to a ArrowSchema PyCapsule
-        """
+        """Export to a ArrowSchema PyCapsule"""
         self._assert_valid()
 
         cdef ArrowSchema* c_schema_out
@@ -303,8 +300,7 @@ cdef class CSchema:
 
     @property
     def _capsule(self):
-        """
-        Returns the capsule backing this CSchema or None if it does not exist
+        """Returns the capsule backing this CSchema or None if it does not exist
         or points to a parent ArrowSchema.
         """
         cdef ArrowSchema* maybe_capsule_ptr
