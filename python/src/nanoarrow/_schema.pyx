@@ -559,7 +559,7 @@ cdef class CSchemaView:
             (_types.TIMESTAMP, _types.DATE64, _types.DURATION)
         ):
             return 'q'
-        elif self.extension_name:
+        elif self.extension_name or _types.is_decimal(self._schema_view.type):
             return self._get_buffer_format()
         else:
             return None
@@ -570,7 +570,7 @@ cdef class CSchemaView:
         or None if there is no Python format string that can represent this
         type without loosing information.
         """
-        if self.extension_name:
+        if self.extension_name or _types.is_decimal(self._schema_view.type):
             return None
         else:
             return self._get_buffer_format()
