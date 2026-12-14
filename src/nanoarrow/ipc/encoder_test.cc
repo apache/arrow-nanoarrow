@@ -2566,3 +2566,187 @@ TEST(NanoarrowIpcTest, NanoarrowIpcEncoderRejectsSlicedUnion) {
     }
   }
 }
+
+static void ExpectEncodeRefused(const struct ArrowArrayView* view, const char* expected,
+                                const char* label) {
+  struct ArrowError error;
+  error.message[0] = '\0';
+  nanoarrow::ipc::UniqueEncoder encoder;
+  ASSERT_EQ(ArrowIpcEncoderInit(encoder.get()), NANOARROW_OK);
+  nanoarrow::UniqueBuffer body;
+  EXPECT_EQ(
+      ArrowIpcEncoderEncodeSimpleRecordBatch(encoder.get(), view, body.get(), &error),
+      EINVAL)
+      << label;
+  EXPECT_THAT(error.message, ::testing::HasSubstr(expected)) << label;
+}
+
+TEST(NanoarrowIpcTest, NanoarrowIpcEncoderRefusesADamagedSlice) {
+  // struct<s: string, l: list<int32>, f: fixed_size_list<int32, 2>, x: int32> of 4 rows.
+  // Each case damages one part of a view the slice must read (an array view need not
+  // have been validated) and expects a refusal, not a read
+  struct ArrowError error;
+  nanoarrow::UniqueSchema schema;
+  ASSERT_EQ(ArrowSchemaInitFromType(schema.get(), NANOARROW_TYPE_STRUCT), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaAllocateChildren(schema.get(), 4), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaInitFromType(schema->children[0], NANOARROW_TYPE_STRING),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[0], "s"), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaInitFromType(schema->children[1], NANOARROW_TYPE_LIST),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetType(schema->children[1]->children[0], NANOARROW_TYPE_INT32),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[1], "l"), NANOARROW_OK);
+  ArrowSchemaInit(schema->children[2]);
+  ASSERT_EQ(
+      ArrowSchemaSetTypeFixedSize(schema->children[2], NANOARROW_TYPE_FIXED_SIZE_LIST, 2),
+      NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetType(schema->children[2]->children[0], NANOARROW_TYPE_INT32),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[2], "f"), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaInitFromType(schema->children[3], NANOARROW_TYPE_INT32),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[3], "x"), NANOARROW_OK);
+
+  nanoarrow::UniqueArray array;
+  ASSERT_EQ(ArrowArrayInitFromSchema(array.get(), schema.get(), &error), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayStartAppending(array.get()), NANOARROW_OK);
+  for (int32_t r = 0; r < 4; ++r) {
+    ASSERT_EQ(ArrowArrayAppendString(array->children[0], ArrowCharView("aa")),
+              NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayAppendInt(array->children[1]->children[0], r), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayFinishElement(array->children[1]), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayAppendInt(array->children[2]->children[0], r), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayAppendInt(array->children[2]->children[0], r), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayFinishElement(array->children[2]), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayAppendInt(array->children[3], r), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayFinishElement(array.get()), NANOARROW_OK);
+  }
+  ASSERT_EQ(ArrowArrayFinishBuildingDefault(array.get(), &error), NANOARROW_OK);
+
+  const int n_cases = 9;
+  for (int c = 0; c < n_cases; ++c) {
+    // Every case but the first two slices rows [1, 3) of the batch
+    array->offset = c < 2 ? 0 : 1;
+    array->length = c < 2 ? 4 : 2;
+    nanoarrow::UniqueArrayView view;
+    ASSERT_EQ(ArrowArrayViewInitFromSchema(view.get(), schema.get(), &error),
+              NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayViewSetArray(view.get(), array.get(), &error), NANOARROW_OK)
+        << error.message;
+    struct ArrowArrayView** children = view->children;
+    struct ArrowArrayView* child = nullptr;
+    switch (c) {
+      case 0:
+        // Children taken away from the struct
+        view->children = nullptr;
+        ExpectEncodeRefused(view.get(), "whose children are missing", "no children");
+        view->children = children;
+        break;
+      case 1:
+        child = view->children[0];
+        view->children[0] = nullptr;
+        ExpectEncodeRefused(view.get(), "child 0 is missing", "no child 0");
+        view->children[0] = child;
+        break;
+      case 2:
+        view->offset = -1;
+        ExpectEncodeRefused(view.get(), "negative offset or length", "negative offset");
+        break;
+      case 3:
+        // Two offsets, where rows [1, 3) need four
+        view->children[0]->buffer_views[1].size_bytes = 8;
+        ExpectEncodeRefused(view.get(), "offsets buffer is missing or too short",
+                            "short offsets");
+        break;
+      case 4:
+        // A string column whose values buffer is missing: its offsets point past 0 bytes
+        view->children[0]->buffer_views[2].data.data = nullptr;
+        ExpectEncodeRefused(view.get(), "outside [0, 0]", "no values buffer");
+        break;
+      case 5:
+        child = view->children[1]->children[0];
+        view->children[1]->children[0] = nullptr;
+        ExpectEncodeRefused(view.get(),
+                            "Cannot slice a list array whose child is missing",
+                            "list without child");
+        view->children[1]->children[0] = child;
+        break;
+      case 6:
+        // Rows [1, 3) of lists of 2 need 6 child elements
+        view->children[2]->children[0]->length = 3;
+        ExpectEncodeRefused(view.get(), "whose child holds 3 elements, in lists of 2",
+                            "short fixed-size list child");
+        break;
+      case 7:
+        // An offset so large that the bytes the slice reads overflow
+        view->children[3]->offset = INT64_MAX / 4;
+        ExpectEncodeRefused(view.get(), "not 9223372036854775807", "overflowing offset");
+        break;
+      case 8:
+        // An int32 column that holds 2 values where rows [1, 3) need 3
+        view->children[3]->buffer_views[1].size_bytes = 8;
+        ExpectEncodeRefused(view.get(), "holds 8 bytes, not 12", "short values");
+        break;
+    }
+  }
+}
+
+TEST(NanoarrowIpcTest, NanoarrowIpcEncoderSlicesAListView) {
+  // A list view's offsets and sizes may point anywhere in its child, so a slice keeps
+  // the whole child and only its own offsets and sizes are cut. The decoder cannot read
+  // list views, so the encoded buffers are checked directly.
+  struct ArrowError error;
+  nanoarrow::UniqueSchema schema;
+  ASSERT_EQ(ArrowSchemaInitFromType(schema.get(), NANOARROW_TYPE_STRUCT), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaAllocateChildren(schema.get(), 1), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaInitFromType(schema->children[0], NANOARROW_TYPE_LIST_VIEW),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetType(schema->children[0]->children[0], NANOARROW_TYPE_INT32),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[0], "lv"), NANOARROW_OK);
+
+  nanoarrow::UniqueArray array;
+  ASSERT_EQ(ArrowArrayInitFromSchema(array.get(), schema.get(), &error), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayStartAppending(array.get()), NANOARROW_OK);
+  for (int32_t r = 0; r < 4; ++r) {
+    for (int32_t i = 0; i <= r; ++i) {
+      ASSERT_EQ(ArrowArrayAppendInt(array->children[0]->children[0], 10 * r + i),
+                NANOARROW_OK);
+    }
+    ASSERT_EQ(ArrowArrayFinishElement(array->children[0]), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayFinishElement(array.get()), NANOARROW_OK);
+  }
+  ASSERT_EQ(ArrowArrayFinishBuildingDefault(array.get(), &error), NANOARROW_OK);
+  array->offset = 1;
+  array->length = 2;
+
+  nanoarrow::UniqueArrayView view;
+  ASSERT_EQ(ArrowArrayViewInitFromSchema(view.get(), schema.get(), &error), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayViewSetArray(view.get(), array.get(), &error), NANOARROW_OK)
+      << error.message;
+
+  nanoarrow::ipc::UniqueEncoder encoder;
+  ASSERT_EQ(ArrowIpcEncoderInit(encoder.get()), NANOARROW_OK);
+  nanoarrow::UniqueBuffer body;
+  ASSERT_EQ(ArrowIpcEncoderEncodeSimpleRecordBatch(encoder.get(), view.get(), body.get(),
+                                                   &error),
+            NANOARROW_OK)
+      << error.message;
+
+  // Body buffers, each padded to 8 bytes: struct validity (empty), list view validity
+  // (empty), offsets of rows 1 and 2, sizes of rows 1 and 2, child validity (empty), and
+  // the child's 10 values
+  ASSERT_EQ(body->size_bytes, 8 + 8 + 40);
+  const int32_t* words = reinterpret_cast<const int32_t*>(body->data);
+  EXPECT_EQ(words[0], 1);  // offset of row 1
+  EXPECT_EQ(words[1], 3);  // offset of row 2
+  EXPECT_EQ(words[2], 2);  // size of row 1
+  EXPECT_EQ(words[3], 3);  // size of row 2
+  EXPECT_EQ(words[4], 0);  // the whole child, from its first value
+  EXPECT_EQ(words[13], 33);
+
+  // Sizes that hold one value where rows [1, 3) need two are refused
+  view->children[0]->buffer_views[2].size_bytes = 4;
+  ExpectEncodeRefused(view.get(), "holds 4 bytes, not 12", "short sizes");
+}
