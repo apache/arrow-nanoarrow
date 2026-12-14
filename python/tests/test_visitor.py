@@ -14,6 +14,8 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
+from decimal import Decimal
+
 import pytest
 
 import nanoarrow as na
@@ -64,6 +66,22 @@ def test_convert_non_nullable():
     strings_col = visitor.ToPySequenceConverter.visit(strings)
     assert isinstance(strings_col, list)
     assert strings_col == ["abc", "def", "ghi"]
+
+
+@pytest.mark.parametrize(
+    "schema_factory,byte_width",
+    [(na.decimal32, 4), (na.decimal64, 8), (na.decimal128, 16), (na.decimal256, 32)],
+)
+@pytest.mark.parametrize("nullable", [True, False])
+def test_convert_decimal(schema_factory, byte_width, nullable):
+    data = b"".join(v.to_bytes(byte_width, "little", signed=True) for v in [12345, -1])
+    array = na.c_array_from_buffers(
+        schema_factory(9, 2, nullable=nullable), 2, [None, data]
+    )
+    assert visitor.ToPySequenceConverter.visit(array) == [
+        Decimal("123.45"),
+        Decimal("-0.01"),
+    ]
 
 
 @pytest.mark.parametrize(
