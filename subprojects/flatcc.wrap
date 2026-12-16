@@ -16,12 +16,12 @@
 # under the License.
 
 [wrap-file]
-directory = flatcc-fd3c4ae5cd39f0651eda6a3a1a374278070135d6
-source_url = https://github.com/dvidelabs/flatcc/archive/fd3c4ae5cd39f0651eda6a3a1a374278070135d6.tar.gz
-source_filename = flatcc-fd3c4ae5cd39f0651eda6a3a1a374278070135d6.tar.gz
-source_hash = 353cb04a619865383b87c8077eb39b63b01a3fc44f7bebd558a88f139c6b6f77
+# Includes the verifier overflow guard fix for CVE-2026-116734.
+directory = flatcc-0df9c097a19badc8bd22d93af8fd47bd291e5d9f
+source_url = https://github.com/dvidelabs/flatcc/archive/0df9c097a19badc8bd22d93af8fd47bd291e5d9f.tar.gz
+source_filename = flatcc-0df9c097a19badc8bd22d93af8fd47bd291e5d9f.tar.gz
+source_hash = 421b8c2fe9b5f2524836ed11b658ec1611d2d39028860b8a19994b6e8a83bfcd
 patch_directory = flatcc
-diff_files = flatcc-verifier-overflow.patch
 
 [provide]
 flatcc = flatcc_dep
