@@ -452,7 +452,7 @@ TEST(NanoarrowIpcTest, StreamReaderInvalidBuffer) {
     ASSERT_EQ(ArrowIpcArrayStreamReaderInit(&stream, &input, nullptr), NANOARROW_OK);
 
     ASSERT_NE(ArrowArrayStreamGetSchema(&stream, &schema, nullptr), NANOARROW_OK);
-    ASSERT_GT(strlen(ArrowArrayStreamGetLastError(&stream)), 0);
+    ASSERT_GT(strlen(ArrowArrayStreamGetLastError(&stream)), 0u);
 
     ArrowArrayStreamRelease(&stream);
   }
@@ -476,7 +476,7 @@ TEST(NanoarrowIpcTest, StreamReaderInvalidBuffer) {
     ASSERT_EQ(ArrowArrayStreamGetSchema(&stream, &schema, nullptr), NANOARROW_OK);
     ArrowSchemaRelease(&schema);
     ASSERT_NE(ArrowArrayStreamGetNext(&stream, &array, nullptr), NANOARROW_OK);
-    ASSERT_GT(strlen(ArrowArrayStreamGetLastError(&stream)), 0);
+    ASSERT_GT(strlen(ArrowArrayStreamGetLastError(&stream)), 0u);
 
     ArrowArrayStreamRelease(&stream);
   }
@@ -727,7 +727,7 @@ TEST(NanoarrowIpcReader, StreamReaderDictionaryBatchWithoutDictionarySchema) {
   struct ArrowArray array;
   struct ArrowError error;
   ASSERT_NE(ArrowArrayStreamGetNext(&stream, &array, &error), NANOARROW_OK);
-  ASSERT_GT(strlen(ArrowArrayStreamGetLastError(&stream)), 0);
+  ASSERT_GT(strlen(ArrowArrayStreamGetLastError(&stream)), 0u);
 
   ArrowArrayStreamRelease(&stream);
 }
@@ -758,7 +758,7 @@ TEST(NanoarrowIpcReader, StreamReaderRecordBatchWithoutDictionaryBatch) {
   struct ArrowError error;
   // Should error because dictionary values were never provided
   ASSERT_EQ(ArrowArrayStreamGetNext(&stream, &array, &error), EINVAL);
-  ASSERT_GT(strlen(ArrowArrayStreamGetLastError(&stream)), 0);
+  ASSERT_GT(strlen(ArrowArrayStreamGetLastError(&stream)), 0u);
 
   ArrowArrayStreamRelease(&stream);
 }

@@ -500,7 +500,7 @@ TEST(NanoarrowIpcTest, NanoarrowIpcVerifyInvalid) {
 
     ArrowErrorInit(&error);
     ASSERT_NE(ArrowIpcDecoderVerifyHeader(&decoder, data, &error), NANOARROW_OK);
-    ASSERT_GT(strlen(error.message), 0);
+    ASSERT_GT(strlen(error.message), 0u);
   }
 
   ArrowIpcDecoderReset(&decoder);
