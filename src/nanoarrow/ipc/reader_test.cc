@@ -439,7 +439,7 @@ TEST(NanoarrowIpcTest, StreamReaderInvalidBuffer) {
   // a null-terminated error. After byte 273/280 this passes because the bytes are just
   // padding.
   data.size_bytes = sizeof(kSimpleSchema);
-  for (int64_t i = 1; i < 273; i++) {
+  for (size_t i = 1; i < 273; i++) {
     SCOPED_TRACE(i);
 
     memcpy(simple_stream_invalid, kSimpleSchema, i);
@@ -461,7 +461,7 @@ TEST(NanoarrowIpcTest, StreamReaderInvalidBuffer) {
   // Similarly, this succeeds if the byte removed is part of the padding at the end.
   memcpy(simple_stream_invalid, kSimpleSchema, sizeof(kSimpleSchema));
   data.size_bytes = sizeof(simple_stream_invalid);
-  for (int64_t i = 1; i < 144; i++) {
+  for (size_t i = 1; i < 144; i++) {
     SCOPED_TRACE(i);
 
     memcpy(simple_stream_invalid + sizeof(kSimpleSchema), kSimpleRecordBatch, i);

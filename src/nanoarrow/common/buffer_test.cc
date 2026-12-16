@@ -30,11 +30,11 @@ static uint8_t* TestAllocatorReallocate(struct ArrowBufferAllocator* allocator,
                                         uint8_t* ptr, int64_t old_size,
                                         int64_t new_size) {
   NANOARROW_UNUSED(allocator);
-  uint8_t* new_ptr = reinterpret_cast<uint8_t*>(malloc(new_size));
+  uint8_t* new_ptr = reinterpret_cast<uint8_t*>(ArrowMalloc(new_size));
 
   int64_t copy_size = std::min<int64_t>(old_size, new_size);
   if (new_ptr != nullptr && copy_size > 0) {
-    memcpy(new_ptr, ptr, copy_size);
+    memcpy(new_ptr, ptr, _ArrowInt64ToSizeT(copy_size));
   }
 
   if (ptr != nullptr) {
@@ -42,6 +42,15 @@ static uint8_t* TestAllocatorReallocate(struct ArrowBufferAllocator* allocator,
   }
 
   return new_ptr;
+}
+
+TEST(BufferTest, BufferTestAllocatorSizeLimits) {
+  EXPECT_EQ(TestAllocatorReallocate(nullptr, nullptr, 0, -1), nullptr);
+#if SIZE_MAX < INT64_MAX
+  EXPECT_EQ(
+      TestAllocatorReallocate(nullptr, nullptr, 0, static_cast<int64_t>(SIZE_MAX) + 1),
+      nullptr);
+#endif
 }
 
 static void TestAllocatorFree(struct ArrowBufferAllocator* allocator, uint8_t* ptr,

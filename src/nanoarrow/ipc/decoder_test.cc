@@ -491,7 +491,7 @@ TEST(NanoarrowIpcTest, NanoarrowIpcVerifyInvalid) {
   // Create invalid data by removing bytes one at a time and ensuring an error code and
   // a null-terminated error. After byte 265 this passes because the values being modified
   // are parts of the flatbuffer that won't cause overrun.
-  for (int64_t i = 1; i < 265; i++) {
+  for (size_t i = 1; i < 265; i++) {
     SCOPED_TRACE(i);
 
     memcpy(simple_schema_invalid, kSimpleSchema, i);
@@ -1524,16 +1524,16 @@ std::string ArrowSchemaMetadataToString(const char* metadata) {
     }
     comma = true;
 
-    out.append(key.data, key.size_bytes);
+    out.append(key.data, _ArrowInt64ToSizeT(key.size_bytes));
     out += "=";
-    out.append(value.data, value.size_bytes);
+    out.append(value.data, _ArrowInt64ToSizeT(value.size_bytes));
   }
   return out;
 }
 
 std::string ArrowSchemaToString(const struct ArrowSchema* schema) {
   int64_t n = ArrowSchemaToString(schema, nullptr, 0, /*recursive=*/false);
-  std::vector<char> out_vec(n, '\0');
+  std::vector<char> out_vec(_ArrowInt64ToSizeT(n), '\0');
   ArrowSchemaToString(schema, out_vec.data(), n, /*recursive=*/false);
   std::string out(out_vec.data(), out_vec.size());
 
@@ -1730,12 +1730,14 @@ void AssertArrayViewIdentical(const struct ArrowArrayView* actual,
         expected->length == 0 && e_buf.size_bytes == 0) {
       ASSERT_EQ(a_buf.size_bytes, expected->layout.element_size_bits[i] / 8);
       const uint8_t zeros[8] = {0};
-      ASSERT_EQ(memcmp(a_buf.data.data, zeros, a_buf.size_bytes), 0);
+      ASSERT_EQ(memcmp(a_buf.data.data, zeros, _ArrowInt64ToSizeT(a_buf.size_bytes)), 0);
       continue;
     }
     ASSERT_EQ(a_buf.size_bytes, e_buf.size_bytes);
     if (a_buf.size_bytes != 0) {
-      ASSERT_EQ(memcmp(a_buf.data.data, e_buf.data.data, a_buf.size_bytes), 0);
+      ASSERT_EQ(
+          memcmp(a_buf.data.data, e_buf.data.data, _ArrowInt64ToSizeT(a_buf.size_bytes)),
+          0);
     }
   }
 
@@ -1744,7 +1746,7 @@ void AssertArrayViewIdentical(const struct ArrowArrayView* actual,
     ASSERT_EQ(actual->variadic_buffer_sizes[i], expected->variadic_buffer_sizes[i]);
     if (expected->variadic_buffer_sizes[i] != 0) {
       ASSERT_EQ(memcmp(actual->variadic_buffers[i], expected->variadic_buffers[i],
-                       expected->variadic_buffer_sizes[i]),
+                       _ArrowInt64ToSizeT(expected->variadic_buffer_sizes[i])),
                 0);
     }
   }
@@ -1912,11 +1914,11 @@ static void MakeDictionaryBatchWithVectorCounts(int64_t n_nodes, int64_t n_buffe
   ASSERT_EQ(ns(DictionaryBatch_data_start(&builder)), 0);
   // Negative counts omit the optional vectors entirely.
   if (n_nodes >= 0) {
-    std::vector<struct ns(FieldNode)> nodes(n_nodes);
+    std::vector<struct ns(FieldNode)> nodes(_ArrowInt64ToSizeT(n_nodes));
     ASSERT_EQ(ns(RecordBatch_nodes_create(&builder, nodes.data(), nodes.size())), 0);
   }
   if (n_buffers >= 0) {
-    std::vector<struct ns(Buffer)> buffers(n_buffers);
+    std::vector<struct ns(Buffer)> buffers(_ArrowInt64ToSizeT(n_buffers));
     ASSERT_EQ(ns(RecordBatch_buffers_create(&builder, buffers.data(), buffers.size())),
               0);
   }
@@ -2046,7 +2048,8 @@ TEST(NanoarrowIpcTest, NanoarrowIpcDecodeMetadataWithoutKey) {
 
   struct ArrowStringView value = ArrowCharView(nullptr);
   ASSERT_EQ(ArrowMetadataGetValue(packed, ArrowCharView(""), &value), NANOARROW_OK);
-  EXPECT_EQ(std::string(value.data, value.size_bytes), "message_value");
+  EXPECT_EQ(std::string(value.data, _ArrowInt64ToSizeT(value.size_bytes)),
+            "message_value");
 
   // ...including the metadata of the schema the message contains
   nanoarrow::UniqueSchema schema;
@@ -2522,7 +2525,8 @@ TEST(NanoarrowIpcTest, NanoarrowIpcMessageMetadataArrowInterop) {
     ASSERT_EQ(ArrowMetadataGetValue(
                   packed, ArrowCharView(custom_metadata->key(i).c_str()), &value),
               NANOARROW_OK);
-    EXPECT_EQ(std::string(value.data, value.size_bytes), custom_metadata->value(i));
+    EXPECT_EQ(std::string(value.data, _ArrowInt64ToSizeT(value.size_bytes)),
+              custom_metadata->value(i));
   }
 }
 
@@ -3205,7 +3209,8 @@ static void TestViewArrayRoundtrip(bool swap_endian) {
             AssertArrayViewIdentical(decoded_view.get(), array_view.get()));
       }
       // Swapping must not modify the body shared by callers and decoded arrays.
-      EXPECT_EQ(memcmp(shared_body->data, body->data, body->size_bytes), 0);
+      EXPECT_EQ(
+          memcmp(shared_body->data, body->data, _ArrowInt64ToSizeT(body->size_bytes)), 0);
     }
   }
 }
@@ -3227,7 +3232,7 @@ static void MakeRecordBatchWithVariadicBufferCounts(int64_t n_buffers,
   ASSERT_EQ(ns(Message_header_RecordBatch_start(&builder)), 0);
   struct ns(FieldNode) node = {0, 0};
   ASSERT_EQ(ns(RecordBatch_nodes_create(&builder, &node, 1)), 0);
-  std::vector<struct ns(Buffer)> buffers(n_buffers);
+  std::vector<struct ns(Buffer)> buffers(_ArrowInt64ToSizeT(n_buffers));
   ASSERT_EQ(ns(RecordBatch_buffers_create(&builder, buffers.data(), buffers.size())), 0);
   if (counts != nullptr) {
     ASSERT_EQ(ns(RecordBatch_variadicBufferCounts_create(&builder, counts->data(),
