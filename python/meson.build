@@ -36,6 +36,7 @@ project(
         'arrow-nanoarrow:namespace=PythonPkg',
         'arrow-nanoarrow:tests=disabled',
         'zstd:bin_programs=false',
+        'lz4:ossfuzz=false',
         'lz4:programs=false',
         'lz4:tests=false',
     ],
