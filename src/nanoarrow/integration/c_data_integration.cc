@@ -67,7 +67,7 @@ static ArrowErrorCode ReadFileString(std::ostream& out, const std::string& file_
   char buf[8096];
   do {
     infile.read(buf, sizeof(buf));
-    out << std::string(buf, infile.gcount());
+    out.write(buf, infile.gcount());
   } while (infile.gcount() > 0);
 
   infile.close();

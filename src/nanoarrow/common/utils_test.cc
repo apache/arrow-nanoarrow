@@ -433,7 +433,8 @@ TEST(DecimalTest, DecimalNegateTest) {
 
       buffer.size_bytes = 0;
       ASSERT_EQ(ArrowDecimalAppendDigitsToBuffer(&decimal, &buffer), NANOARROW_OK);
-      EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data), buffer.size_bytes),
+      EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data),
+                            _ArrowInt64ToSizeT(buffer.size_bytes)),
                 "-123456789012345678901234567890123456789");
     }
   }
@@ -449,7 +450,8 @@ TEST(DecimalTest, DecimalNegateTest) {
   buffer.size_bytes = 0;
   ASSERT_EQ(ArrowDecimalAppendDigitsToBuffer(&decimal, &buffer), NANOARROW_OK);
   EXPECT_EQ(
-      std::string(reinterpret_cast<char*>(buffer.data), buffer.size_bytes),
+      std::string(reinterpret_cast<char*>(buffer.data),
+                  _ArrowInt64ToSizeT(buffer.size_bytes)),
       "-123456789012345678901234567890123456789012345678901234567890123456789012345");
 
   ArrowBufferReset(&buffer);
@@ -512,7 +514,8 @@ TEST(DecimalTest, DecimalDigitsTestBasic) {
   // Check roundtrip to string
   buffer.size_bytes = 0;
   ASSERT_EQ(ArrowDecimalAppendDigitsToBuffer(&decimal, &buffer), NANOARROW_OK);
-  EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data), buffer.size_bytes),
+  EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data),
+                        _ArrowInt64ToSizeT(buffer.size_bytes)),
             "123456");
 
   // Negative value
@@ -522,7 +525,8 @@ TEST(DecimalTest, DecimalDigitsTestBasic) {
   // Check roundtrip to string
   buffer.size_bytes = 0;
   ASSERT_EQ(ArrowDecimalAppendDigitsToBuffer(&decimal, &buffer), NANOARROW_OK);
-  EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data), buffer.size_bytes),
+  EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data),
+                        _ArrowInt64ToSizeT(buffer.size_bytes)),
             "-123456");
 
   // Spans >1 32-bit word
@@ -532,7 +536,8 @@ TEST(DecimalTest, DecimalDigitsTestBasic) {
   // Check roundtrip to string
   buffer.size_bytes = 0;
   ASSERT_EQ(ArrowDecimalAppendDigitsToBuffer(&decimal, &buffer), NANOARROW_OK);
-  EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data), buffer.size_bytes),
+  EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data),
+                        _ArrowInt64ToSizeT(buffer.size_bytes)),
             "1234567899");
 
   // Check maximum value of a 64-bit integer
@@ -543,7 +548,8 @@ TEST(DecimalTest, DecimalDigitsTestBasic) {
   // Check roundtrip to string
   buffer.size_bytes = 0;
   ASSERT_EQ(ArrowDecimalAppendDigitsToBuffer(&decimal, &buffer), NANOARROW_OK);
-  EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data), buffer.size_bytes),
+  EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data),
+                        _ArrowInt64ToSizeT(buffer.size_bytes)),
             "18446744073709551615");
 
   // Check with the maximum value of a signed 128-bit integer
@@ -555,7 +561,8 @@ TEST(DecimalTest, DecimalDigitsTestBasic) {
 
   buffer.size_bytes = 0;
   ASSERT_EQ(ArrowDecimalAppendDigitsToBuffer(&decimal, &buffer), NANOARROW_OK);
-  EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data), buffer.size_bytes),
+  EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data),
+                        _ArrowInt64ToSizeT(buffer.size_bytes)),
             "170141183460469231731687303715884105727");
 
   // Check with the maximum value of a signed 256-bit integer
@@ -570,7 +577,8 @@ TEST(DecimalTest, DecimalDigitsTestBasic) {
   buffer.size_bytes = 0;
   ASSERT_EQ(ArrowDecimalAppendDigitsToBuffer(&decimal, &buffer), NANOARROW_OK);
   EXPECT_EQ(
-      std::string(reinterpret_cast<char*>(buffer.data), buffer.size_bytes),
+      std::string(reinterpret_cast<char*>(buffer.data),
+                  _ArrowInt64ToSizeT(buffer.size_bytes)),
       "57896044618658097711785492504343953926634992332820282019728792003956564819967");
 
   ArrowBufferReset(&buffer);
@@ -616,7 +624,8 @@ TEST(DecimalTest, DecimalRoundtripPowerOfTenTest) {
 
         buffer.size_bytes = 0;
         ASSERT_EQ(ArrowDecimalAppendDigitsToBuffer(&decimal, &buffer), NANOARROW_OK);
-        ASSERT_EQ(std::string(reinterpret_cast<char*>(buffer.data), buffer.size_bytes),
+        ASSERT_EQ(std::string(reinterpret_cast<char*>(buffer.data),
+                              _ArrowInt64ToSizeT(buffer.size_bytes)),
                   ss.str());
       }
     }
@@ -689,7 +698,8 @@ TEST(DecimalTest, DecimalTestStringPositiveScale) {
     buffer->size_bytes = 0;
     ASSERT_EQ(ArrowDecimalSetDigits(&decimal, int_and_string.first), NANOARROW_OK);
     ASSERT_EQ(ArrowDecimalAppendStringToBuffer(&decimal, buffer.get()), NANOARROW_OK);
-    EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer->data), buffer->size_bytes),
+    EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer->data),
+                          _ArrowInt64ToSizeT(buffer->size_bytes)),
               int_and_string.second);
   }
 }
@@ -711,7 +721,8 @@ TEST(DecimalTest, DecimalTestStringZeroScale) {
     buffer->size_bytes = 0;
     ASSERT_EQ(ArrowDecimalSetDigits(&decimal, int_and_string.first), NANOARROW_OK);
     ASSERT_EQ(ArrowDecimalAppendStringToBuffer(&decimal, buffer.get()), NANOARROW_OK);
-    EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer->data), buffer->size_bytes),
+    EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer->data),
+                          _ArrowInt64ToSizeT(buffer->size_bytes)),
               int_and_string.second);
   }
 }
@@ -733,7 +744,8 @@ TEST(DecimalTest, DecimalTestStringNegativeScale) {
     buffer->size_bytes = 0;
     ASSERT_EQ(ArrowDecimalSetDigits(&decimal, int_and_string.first), NANOARROW_OK);
     ASSERT_EQ(ArrowDecimalAppendStringToBuffer(&decimal, buffer.get()), NANOARROW_OK);
-    EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer->data), buffer->size_bytes),
+    EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer->data),
+                          _ArrowInt64ToSizeT(buffer->size_bytes)),
               int_and_string.second);
   }
 }

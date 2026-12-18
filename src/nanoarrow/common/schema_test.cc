@@ -34,7 +34,7 @@ using namespace arrow;
 std::string ArrowSchemaToStdString(struct ArrowSchema* schema, bool recursive = true) {
   char result[1024];
   int64_t n = ArrowSchemaToString(schema, result, sizeof(result), recursive);
-  std::string out(result, n);
+  std::string out(result, _ArrowInt64ToSizeT(n));
   return out;
 }
 
@@ -1868,9 +1868,9 @@ TEST(MetadataTest, MetadataBuild) {
   ASSERT_EQ(ArrowMetadataBuilderInit(&metadata_builder, simple_metadata.data()),
             NANOARROW_OK);
   EXPECT_EQ(metadata_builder.size_bytes, simple_metadata.size());
-  EXPECT_EQ(
-      memcmp(metadata_builder.data, simple_metadata.data(), metadata_builder.size_bytes),
-      0);
+  EXPECT_EQ(memcmp(metadata_builder.data, simple_metadata.data(),
+                   _ArrowInt64ToSizeT(metadata_builder.size_bytes)),
+            0);
   ArrowBufferReset(&metadata_builder);
 
   // Empty metadata
@@ -1888,9 +1888,9 @@ TEST(MetadataTest, MetadataBuild) {
   // Remove a key that doesn't exist
   ASSERT_EQ(ArrowMetadataBuilderRemove(&metadata_builder, "key2"_asv), NANOARROW_OK);
   ASSERT_EQ(metadata_builder.size_bytes, simple_metadata.size());
-  EXPECT_EQ(
-      memcmp(metadata_builder.data, simple_metadata.data(), metadata_builder.size_bytes),
-      0);
+  EXPECT_EQ(memcmp(metadata_builder.data, simple_metadata.data(),
+                   _ArrowInt64ToSizeT(metadata_builder.size_bytes)),
+            0);
 
   // Add a new key
   ASSERT_EQ(ArrowMetadataBuilderSet(&metadata_builder, "key2"_asv, "value2"_asv),
