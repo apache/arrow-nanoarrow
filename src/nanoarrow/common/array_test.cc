@@ -772,6 +772,33 @@ TEST(ArrayTest, ArrayTestAppendToStringArray) {
 #endif
 }
 
+TEST(ArrayTest, ArrayTestReserveSizeOverflow) {
+  struct ArrowArray array;
+
+  // 64 * 2^58 wraps around to 0, which used to look like nothing to reserve
+  ASSERT_EQ(ArrowArrayInitFromType(&array, NANOARROW_TYPE_INT64), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayStartAppending(&array), NANOARROW_OK);
+  EXPECT_EQ(ArrowArrayReserve(&array, int64_t{1} << 58), EINVAL);
+  EXPECT_EQ(ArrowArrayBuffer(&array, 1)->capacity_bytes, 0);
+
+  // length + additional_size_elements wraps around
+  ASSERT_EQ(ArrowArrayAppendInt(&array, 1), NANOARROW_OK);
+  EXPECT_EQ(ArrowArrayReserve(&array, INT64_MAX), EINVAL);
+  ArrowArrayRelease(&array);
+
+  // The same for a fixed-size list's child length
+  nanoarrow::UniqueSchema schema;
+  ArrowSchemaInit(schema.get());
+  ASSERT_EQ(ArrowSchemaSetTypeFixedSize(schema.get(), NANOARROW_TYPE_FIXED_SIZE_LIST, 4),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetType(schema->children[0], NANOARROW_TYPE_NA), NANOARROW_OK);
+  nanoarrow::UniqueArray list_array;
+  ASSERT_EQ(ArrowArrayInitFromSchema(list_array.get(), schema.get(), nullptr),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayStartAppending(list_array.get()), NANOARROW_OK);
+  EXPECT_EQ(ArrowArrayReserve(list_array.get(), (int64_t{1} << 62) + 1), EINVAL);
+}
+
 TEST(ArrayTest, ArrayTestAppendEmptyToString) {
   struct ArrowArray array;
   ASSERT_EQ(ArrowArrayInitFromType(&array, NANOARROW_TYPE_STRING), NANOARROW_OK);
