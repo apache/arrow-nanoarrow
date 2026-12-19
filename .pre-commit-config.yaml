@@ -35,11 +35,10 @@ repos:
     - id: clang-format
       types_or: [c, c++]
       exclude: "(^thirdparty/.*$)|(flatcc_generated.h)"
-  - repo: https://github.com/cheshirekow/cmake-format-precommit
-    rev: v0.6.13
+  - repo: https://github.com/BlankSpruce/gersemi-pre-commit
+    rev: 0.29.2
     hooks:
-    - id: cmake-format
-      args: [--in-place]
+    - id: gersemi
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
     hooks:

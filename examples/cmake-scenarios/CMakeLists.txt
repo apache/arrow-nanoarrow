@@ -24,9 +24,12 @@ set(CMAKE_CXX_STANDARD 11)
 option(FIND_NANOARROW "Find an existing nanoarrow" ON)
 option(TEST_IPC_ONLY "Test IPC without the device or testing extensions" OFF)
 option(TEST_USE_PKG_CONFIG "Find a Meson installation through pkg-config" OFF)
-set(TEST_CODECS
-    0
-    CACHE STRING "Expected codec support: 1=Zstandard, 2=LZ4, 3=both")
+set(
+  TEST_CODECS
+  0
+  CACHE STRING
+  "Expected codec support: 1=Zstandard, 2=LZ4, 3=both"
+)
 
 if(MISSING_CODEC)
   find_package(nanoarrow CONFIG QUIET)
@@ -60,11 +63,7 @@ if(FIND_NANOARROW)
       message(FATAL_ERROR "pkg-config consumption requires TEST_IPC_ONLY")
     endif()
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(IPC
-                      REQUIRED
-                      IMPORTED_TARGET
-                      nanoarrow
-                      nanoarrow-ipc)
+    pkg_check_modules(IPC REQUIRED IMPORTED_TARGET nanoarrow nanoarrow-ipc)
   else()
     find_package(nanoarrow REQUIRED)
     if(TEST_IPC_ONLY)
@@ -91,8 +90,8 @@ else()
   # Using SOURCE_DIR here such that CI accurately reflects the state of the
   # source; however, using GIT_TAG or URL of a pinned version is a more realistic
   # user pattern.
-  fetchcontent_declare(nanoarrow SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../..")
-  fetchcontent_makeavailable(nanoarrow)
+  FetchContent_Declare(nanoarrow SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../..")
+  FetchContent_MakeAvailable(nanoarrow)
 endif()
 
 if(DEFINED CALLER_FLATCC_FIRST AND NOT CALLER_FLATCC_FIRST)
@@ -119,21 +118,27 @@ endif()
 add_executable(minimal_cpp_app src/app.cpp)
 
 if(TEST_BUILD_TYPE STREQUAL "static")
-  target_link_libraries(minimal_cpp_app
-                        nanoarrow::nanoarrow_static
-                        nanoarrow::nanoarrow_device_static
-                        nanoarrow::nanoarrow_ipc_static
-                        nanoarrow::nanoarrow_testing_static)
+  target_link_libraries(
+    minimal_cpp_app
+    nanoarrow::nanoarrow_static
+    nanoarrow::nanoarrow_device_static
+    nanoarrow::nanoarrow_ipc_static
+    nanoarrow::nanoarrow_testing_static
+  )
 elseif(TEST_BUILD_TYPE STREQUAL "shared")
-  target_link_libraries(minimal_cpp_app
-                        nanoarrow::nanoarrow_shared
-                        nanoarrow::nanoarrow_device_shared
-                        nanoarrow::nanoarrow_ipc_shared
-                        nanoarrow::nanoarrow_testing_shared)
+  target_link_libraries(
+    minimal_cpp_app
+    nanoarrow::nanoarrow_shared
+    nanoarrow::nanoarrow_device_shared
+    nanoarrow::nanoarrow_ipc_shared
+    nanoarrow::nanoarrow_testing_shared
+  )
 else()
-  target_link_libraries(minimal_cpp_app
-                        nanoarrow::nanoarrow
-                        nanoarrow::nanoarrow_device
-                        nanoarrow::nanoarrow_ipc
-                        nanoarrow::nanoarrow_testing)
+  target_link_libraries(
+    minimal_cpp_app
+    nanoarrow::nanoarrow
+    nanoarrow::nanoarrow_device
+    nanoarrow::nanoarrow_ipc
+    nanoarrow::nanoarrow_testing
+  )
 endif()

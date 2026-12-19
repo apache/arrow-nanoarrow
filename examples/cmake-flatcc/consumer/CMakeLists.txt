@@ -17,9 +17,7 @@
 
 cmake_minimum_required(VERSION 3.18)
 project(flatcc_consumer C)
-set(NANOARROW_IPC
-    ON
-    CACHE BOOL "")
+set(NANOARROW_IPC ON CACHE BOOL "")
 add_subdirectory("${NANOARROW_SOURCE}" nanoarrow)
 # Verify discovery as well as linking: a Release fallback can otherwise hide a
 # missed unsuffixed Debug library.
