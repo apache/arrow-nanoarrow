@@ -672,12 +672,58 @@ test_that("convert to vector works for dictionary<double> -> double()", {
   )
 })
 
-test_that("convert to vector warns for possibly invalid double()", {
-  array <- as_nanoarrow_array(2^54, schema = na_int64())
+test_that("exact int64 values convert to double() without a warning", {
+  exact <- c(2^53 - 1, 2^53, 2^53 + 2, 2^54)
+  values <- c(-2^63, -exact, NA_real_, exact)
+  array <- as_nanoarrow_array(values, schema = na_int64())
+  expect_warning(result <- convert_array(array, double()), NA)
+  expect_identical(result, values)
+})
+
+test_that("int64 to double() warns for the values that round", {
+  skip_if_not_installed("bit64")
+
+  values <- bit64::as.integer64(c(
+    "-9007199254740993",
+    "18014398509481984",
+    NA,
+    "9007199254740993",
+    "9223372036854775807"
+  ))
+  array <- as_nanoarrow_array(values, schema = na_int64())
   expect_warning(
-    convert_array(array, double()),
+    result <- convert_array(array, double()),
+    "3 value\\(s\\) may have incurred loss of precision",
     class = "nanoarrow_warning_lossy_conversion"
   )
+  expect_identical(result, c(-2^53, 2^54, NA_real_, 2^53, 2^63))
+})
+
+test_that("uint64 to double() checks the upper endpoint and ignores nulls", {
+  high_bit <- as.raw(c(128, rep(0, 7)))
+  if (.Platform$endian == "little") {
+    high_bit <- rev(high_bit)
+  }
+  largest <- rep(as.raw(255), 8)
+  array <- nanoarrow_array_modify(
+    nanoarrow_array_init(na_uint64()),
+    list(
+      length = 3,
+      null_count = 1,
+      buffers = list(as.raw(3), c(high_bit, largest, largest))
+    )
+  )
+
+  exact <- nanoarrow_array_modify(array, list(length = 1, null_count = 0))
+  expect_warning(exact_result <- convert_array(exact, double()), NA)
+  expect_identical(exact_result, 2^63)
+
+  expect_warning(
+    result <- convert_array(array, double()),
+    "1 value\\(s\\) may have incurred loss of precision",
+    class = "nanoarrow_warning_lossy_conversion"
+  )
+  expect_identical(result, c(2^63, 2^64, NA_real_))
 })
 
 test_that("convert to vector errors for bad array to double()", {
