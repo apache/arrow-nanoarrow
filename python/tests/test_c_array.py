@@ -467,6 +467,27 @@ def test_c_array_from_iterable_bool_with_nulls():
     assert list(view.buffer(1).elements()) == [True, False, False] + [False] * 5
 
 
+@pytest.mark.parametrize(
+    "schema, value",
+    [
+        (na.string(), "a"),
+        (na.large_string(), "a"),
+        (na.string_view(), "a"),
+        (na.binary(), b"a"),
+        (na.large_binary(), b"a"),
+        (na.binary_view(), b"a"),
+        (na.fixed_size_binary(1), b"a"),
+    ],
+)
+def test_c_array_from_iterable_string_binary_nullability(schema, value):
+    items = [value, None]
+    assert na.Array(na.c_array(items, schema)).to_pylist() == items
+
+    required = na.Schema(schema, nullable=False)
+    with pytest.raises(ValueError, match="non-nullable"):
+        na.c_array(items, required)
+
+
 def test_c_array_from_iterable_fixed_size_binary_with_nulls():
     c_array = na.c_array([b"1234", None, b"5678"], na.fixed_size_binary(4))
     assert c_array.length == 3
