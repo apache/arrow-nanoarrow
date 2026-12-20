@@ -17,8 +17,6 @@
 
 from typing import Iterable
 
-from _typeshed import Incomplete
-
 from nanoarrow._array import CArray
 from nanoarrow._schema import CSchema
 
@@ -78,8 +76,7 @@ class CArrayStream:
     def release(self):
         """Explicitly call the release callback of this stream"""
     def __arrow_c_stream__(self, requested_schema=...):
-        """
-        Export the stream as an Arrow C stream PyCapsule.
+        """Export the stream as an Arrow C stream PyCapsule.
 
         Parameters
         ----------
@@ -106,10 +103,6 @@ class CMaterializedArrayStream:
     class wraps the utilities provided by the nanoarrow C library to iterate
     over and facilitate log(n) random access to items in this container.
     """
-
-    arrays: Incomplete
-    n_arrays: Incomplete
-    schema: Incomplete
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
         """Create and return a new object.  See help(type) for accurate signature."""
@@ -136,3 +129,9 @@ class CMaterializedArrayStream:
     def __len__(self) -> int:
         """Return len(self)."""
     def __reduce__(self): ...
+    @property
+    def arrays(self) -> Iterable[CArray]: ...
+    @property
+    def n_arrays(self) -> int: ...
+    @property
+    def schema(self) -> CSchema: ...

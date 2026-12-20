@@ -47,8 +47,7 @@ from nanoarrow import _repr_utils
 
 
 class DeviceType(Enum):
-    """
-    An enumerator providing access to the device constant values
+    """An enumerator providing access to the device constant values
     defined in the Arrow C Device interface. Unlike the other enum
     accessors, this Python Enum is defined in Cython so that we can use
     the bulit-in functionality to do better printing of device identifiers
@@ -97,15 +96,15 @@ cdef class Device:
         return _repr_utils.device_repr(self)
 
     @property
-    def device_type(self):
+    def device_type(self) -> DeviceType:
         return DeviceType(self._ptr.device_type)
 
     @property
-    def device_type_id(self):
+    def device_type_id(self) -> int:
         return self._ptr.device_type
 
     @property
-    def device_id(self):
+    def device_id(self) -> int:
         return self._ptr.device_id
 
     @staticmethod

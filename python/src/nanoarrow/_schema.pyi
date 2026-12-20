@@ -17,11 +17,8 @@
 
 from typing import ClassVar, Iterable, Mapping
 
-from _typeshed import Incomplete
-
 class CArrowTimeUnit:
-    """
-    Wrapper around ArrowTimeUnit to provide implementations in Python access
+    """Wrapper around ArrowTimeUnit to provide implementations in Python access
     to the values.
     """
 
@@ -39,15 +36,18 @@ class CLayout:
 
     Provides accessors for buffer counts, types, and attributes.
     """
-
-    buffer_data_type_id: Incomplete
-    child_size_elements: Incomplete
-    element_size_bits: Incomplete
-    n_buffers: Incomplete
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
         """Create and return a new object.  See help(type) for accurate signature."""
     def __reduce__(self): ...
+    @property
+    def buffer_data_type_id(self) -> int: ...
+    @property
+    def child_size_elements(self) -> int: ...
+    @property
+    def element_size_bits(self) -> int: ...
+    @property
+    def n_buffers(self) -> int: ...
 
 class CSchema:
     """Low-level ArrowSchema wrapper
@@ -58,14 +58,6 @@ class CSchema:
 
     See ``nanoarrow.c_schema()`` for construction and usage examples.
     """
-
-    children: Incomplete
-    dictionary: Incomplete
-    flags: Incomplete
-    format: Incomplete
-    metadata: Incomplete
-    n_children: Incomplete
-    name: Incomplete
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
         """Create and return a new object.  See help(type) for accurate signature."""
@@ -104,11 +96,23 @@ class CSchema:
             data type information and marked nullability are identical.
         """
     def __arrow_c_schema__(self):
-        """
-        Export to a ArrowSchema PyCapsule
-        """
+        """Export to a ArrowSchema PyCapsule"""
     def __deepcopy__(self, memo=...) -> CSchema: ...
     def __reduce__(self): ...
+    @property
+    def children(self) -> Iterable[CSchema]: ...
+    @property
+    def dictionary(self) -> CSchema | None: ...
+    @property
+    def flags(self) -> int: ...
+    @property
+    def format(self) -> str: ...
+    @property
+    def metadata(self) -> SchemaMetadata: ...
+    @property
+    def n_children(self) -> int: ...
+    @property
+    def name(self) -> str | None: ...
 
 class CSchemaBuilder:
     """Helper for constructing an ArrowSchema
@@ -157,31 +161,54 @@ class CSchemaView:
 
     See `nanoarrow.c_schema_view()` for construction and usage examples.
     """
-
-    buffer_format: Incomplete
-    decimal_bitwidth: Incomplete
-    decimal_precision: Incomplete
-    decimal_scale: Incomplete
-    dictionary_ordered: Incomplete
-    extension_metadata: Incomplete
-    extension_name: Incomplete
-    fixed_size: Incomplete
-    layout: Incomplete
-    map_keys_sorted: Incomplete
-    nullable: Incomplete
-    storage_buffer_format: Incomplete
-    storage_type: Incomplete
-    storage_type_id: Incomplete
-    time_unit: Incomplete
-    time_unit_id: Incomplete
-    timezone: Incomplete
-    type: Incomplete
-    type_id: Incomplete
-    union_type_ids: Incomplete
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
         """Create and return a new object.  See help(type) for accurate signature."""
     def __reduce__(self): ...
+    @property
+    def buffer_format(self) -> str | None:
+        """The Python struct format representing an element of this type
+        or None if there is no Python format string that can represent this
+        type without loosing information.
+        """
+    @property
+    def decimal_bitwidth(self) -> int | None: ...
+    @property
+    def decimal_precision(self) -> int | None: ...
+    @property
+    def decimal_scale(self) -> int | None: ...
+    @property
+    def dictionary_ordered(self) -> bool | None: ...
+    @property
+    def extension_metadata(self) -> bytes | None: ...
+    @property
+    def extension_name(self) -> str | None: ...
+    @property
+    def fixed_size(self) -> bool | None: ...
+    @property
+    def layout(self) -> CLayout: ...
+    @property
+    def map_keys_sorted(self) -> bool | None: ...
+    @property
+    def nullable(self) -> bool: ...
+    @property
+    def storage_buffer_format(self) -> str | None: ...
+    @property
+    def storage_type(self) -> str: ...
+    @property
+    def storage_type_id(self) -> int: ...
+    @property
+    def time_unit(self) -> str | None: ...
+    @property
+    def time_unit_id(self) -> int | None: ...
+    @property
+    def timezone(self) -> str | None: ...
+    @property
+    def type(self) -> str: ...
+    @property
+    def type_id(self) -> int: ...
+    @property
+    def union_type_ids(self) -> tuple[int, ...] | None: ...
 
 class SchemaMetadata:
     """Dictionary-like wrapper around a lazily-parsed CSchema.metadata string
@@ -201,7 +228,8 @@ class SchemaMetadata:
     def items(self) -> Iterable[tuple[bytes, bytes]]:
         """Iterate over key/value pairs
 
-        The result may contain duplicate keys if they exist in the metadata."""
+        The result may contain duplicate keys if they exist in the metadata.
+        """
     def keys(self) -> list[bytes]:
         """List meadata keys
 

@@ -17,10 +17,10 @@
 
 from typing import Iterable
 
-from _typeshed import Incomplete
-
 import nanoarrow._device
+from nanoarrow._buffer import CBufferView
 from nanoarrow._device import DeviceType as DeviceType
+from nanoarrow._schema import CLayout, CSchema
 
 DEVICE_CPU: nanoarrow._device.Device
 
@@ -33,19 +33,6 @@ class CArray:
 
     See `nanoarrow.c_array()` for construction and usage examples.
     """
-
-    buffers: Incomplete
-    children: Incomplete
-    device_id: Incomplete
-    device_type: Incomplete
-    device_type_id: Incomplete
-    dictionary: Incomplete
-    length: Incomplete
-    n_buffers: Incomplete
-    n_children: Incomplete
-    null_count: Incomplete
-    offset: Incomplete
-    schema: Incomplete
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
         """Create and return a new object.  See help(type) for accurate signature."""
@@ -58,8 +45,7 @@ class CArray:
     def view(self) -> CArrayView:
         """Allocate a :class:`CArrayView` to access the buffers of this array"""
     def __arrow_c_array__(self, requested_schema=...):
-        """
-        Get a pair of PyCapsules containing a C ArrowArray representation of the object.
+        """Get a pair of PyCapsules containing a C ArrowArray representation of the object.
 
         Parameters
         ----------
@@ -78,6 +64,30 @@ class CArray:
     def __len__(self) -> int:
         """Return len(self)."""
     def __reduce__(self): ...
+    @property
+    def buffers(self) -> tuple[int, ...]: ...
+    @property
+    def children(self) -> Iterable[CArray]: ...
+    @property
+    def device_id(self) -> int: ...
+    @property
+    def device_type(self) -> DeviceType: ...
+    @property
+    def device_type_id(self) -> int: ...
+    @property
+    def dictionary(self) -> CArray | None: ...
+    @property
+    def length(self) -> int: ...
+    @property
+    def n_buffers(self) -> int: ...
+    @property
+    def n_children(self) -> int: ...
+    @property
+    def null_count(self) -> int: ...
+    @property
+    def offset(self) -> int: ...
+    @property
+    def schema(self) -> CSchema: ...
 
 class CArrayBuilder:
     """Helper for constructing an ArrowArray
@@ -167,24 +177,12 @@ class CArrayView:
 
     See `nanoarrow.c_array_view()` for construction and usage examples.
     """
-
-    buffers: Incomplete
-    children: Incomplete
-    dictionary: Incomplete
-    layout: Incomplete
-    length: Incomplete
-    n_buffers: Incomplete
-    n_children: Incomplete
-    null_count: Incomplete
-    offset: Incomplete
-    storage_type: Incomplete
-    storage_type_id: Incomplete
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
         """Create and return a new object.  See help(type) for accurate signature."""
-    def buffer(self, i): ...
+    def buffer(self, i) -> CBufferView: ...
     def buffer_type(self, i): ...
-    def child(self, i): ...
+    def child(self, i) -> CArrayView: ...
     @staticmethod
     def from_array(array, device=...): ...
     @staticmethod
@@ -192,6 +190,28 @@ class CArrayView:
     def __len__(self) -> int:
         """Return len(self)."""
     def __reduce__(self): ...
+    @property
+    def buffers(self) -> Iterable[CBufferView]: ...
+    @property
+    def children(self) -> Iterable[CArrayView]: ...
+    @property
+    def dictionary(self) -> CArrayView | None: ...
+    @property
+    def layout(self) -> CLayout: ...
+    @property
+    def length(self) -> int: ...
+    @property
+    def n_buffers(self) -> int: ...
+    @property
+    def n_children(self) -> int: ...
+    @property
+    def null_count(self) -> int: ...
+    @property
+    def offset(self) -> int: ...
+    @property
+    def storage_type(self) -> str: ...
+    @property
+    def storage_type_id(self) -> int: ...
 
 class CDeviceArray:
     """Low-level ArrowDeviceArray wrapper
@@ -202,12 +222,6 @@ class CDeviceArray:
 
     See `nanoarrow.device.c_device_array()` for construction and usage examples.
     """
-
-    array: Incomplete
-    device_id: Incomplete
-    device_type: Incomplete
-    device_type_id: Incomplete
-    schema: Incomplete
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
         """Create and return a new object.  See help(type) for accurate signature."""
@@ -215,3 +229,13 @@ class CDeviceArray:
     def __arrow_c_array__(self, requested_schema=...): ...
     def __arrow_c_device_array__(self, requested_schema=...): ...
     def __reduce__(self): ...
+    @property
+    def array(self) -> CArray: ...
+    @property
+    def device_id(self) -> int: ...
+    @property
+    def device_type(self) -> DeviceType: ...
+    @property
+    def device_type_id(self) -> int: ...
+    @property
+    def schema(self) -> CSchema: ...

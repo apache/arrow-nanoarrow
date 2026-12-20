@@ -282,31 +282,31 @@ cdef class CBufferView:
         return <uintptr_t>self._ptr.data.data
 
     @property
-    def device(self):
+    def device(self) -> Device:
         return self._event.device
 
     @property
-    def element_size_bits(self):
+    def element_size_bits(self) -> int:
         return self._element_size_bits
 
     @property
-    def size_bytes(self):
+    def size_bytes(self) -> int:
         return self._ptr.size_bytes
 
     @property
-    def data_type_id(self):
+    def data_type_id(self) -> int:
         return self._data_type
 
     @property
-    def data_type(self):
+    def data_type(self) -> str:
         return ArrowTypeString(self._data_type).decode("UTF-8")
 
     @property
-    def format(self):
+    def format(self) -> str:
         return self._format.decode("UTF-8")
 
     @property
-    def itemsize(self):
+    def itemsize(self) -> int:
         return self._strides
 
     def __len__(self):
@@ -360,7 +360,7 @@ cdef class CBufferView:
                 yield value
 
     @property
-    def n_elements(self):
+    def n_elements(self) -> int:
         return self._n_elements
 
     def element(self, i):
@@ -512,8 +512,7 @@ cdef class CBufferView:
 
 
     def __dlpack__(self, stream=None):
-        """
-        Export CBufferView as a DLPack capsule.
+        """Export CBufferView as a DLPack capsule.
 
         Parameters
         ----------
@@ -532,8 +531,7 @@ cdef class CBufferView:
 
 
     def __dlpack_device__(self):
-        """
-        Return the DLPack device tuple this CBufferView resides on.
+        """Return the DLPack device tuple this CBufferView resides on.
 
         Returns
         -------
@@ -763,37 +761,37 @@ cdef class CBuffer:
             return self._get_buffer_count
 
     @property
-    def size_bytes(self):
+    def size_bytes(self) -> int:
         self._assert_valid()
         return self._ptr.size_bytes
 
     @property
-    def data_type(self):
+    def data_type(self) -> str:
         self._assert_valid()
         return ArrowTypeString(self._data_type).decode("UTF-8")
 
     @property
-    def data_type_id(self):
+    def data_type_id(self) -> int:
         self._assert_valid()
         return self._data_type
 
     @property
-    def element_size_bits(self):
+    def element_size_bits(self) -> int:
         self._assert_valid()
         return self._element_size_bits
 
     @property
-    def itemsize(self):
+    def itemsize(self) -> int:
         self._assert_valid()
         return self._view.itemsize
 
     @property
-    def format(self):
+    def format(self) -> str:
         self._assert_valid()
         return self._format.decode("UTF-8")
 
     @property
-    def device(self):
+    def device(self) -> Device:
         self._assert_valid()
         return self._view.device
 
@@ -810,7 +808,7 @@ cdef class CBuffer:
         return iter(self._view)
 
     @property
-    def n_elements(self):
+    def n_elements(self) -> int:
         self._assert_valid()
         return self._view.n_elements
 
@@ -903,24 +901,24 @@ cdef class CBufferBuilder:
         return self
 
     @property
-    def format(self):
+    def format(self) -> str:
         """The ``struct`` format code of the underlying buffer"""
         return self._buffer._format.decode()
 
     @property
-    def size_bytes(self):
+    def size_bytes(self) -> int:
         """The number of bytes that have been written to this buffer"""
         return self._buffer.size_bytes
 
     @property
-    def itemsize(self):
+    def itemsize(self) -> int:
         return self._buffer.itemsize
 
     def __len__(self):
         return self._buffer.size_bytes // self.itemsize
 
     @property
-    def capacity_bytes(self):
+    def capacity_bytes(self) -> int:
         """The number of bytes allocated in the underlying buffer"""
         return self._buffer._ptr.capacity_bytes
 
