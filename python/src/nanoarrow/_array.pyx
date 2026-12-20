@@ -31,6 +31,7 @@ from cpython cimport (
 )
 
 from nanoarrow_c cimport (
+    ARROW_FLAG_NULLABLE,
     ArrowArray,
     ArrowArrayAddVariadicBuffers,
     ArrowArrayAppendBytes,
@@ -616,6 +617,11 @@ cdef class CArrayBuilder:
         Error.raise_error_not_ok("ArrowArrayStartAppending()", code)
         return self
 
+    cdef int _append_null(self) except -1:
+        if not (self.c_array._schema._ptr.flags & ARROW_FLAG_NULLABLE):
+            raise ValueError("Unexpected null in non-nullable array")
+        return ArrowArrayAppendNull(self._ptr, 1)
+
     def append_strings(self, obj: Iterable[Union[str, None]]) -> CArrayBuilder:
         cdef int code
         cdef Py_ssize_t item_utf8_size
@@ -623,7 +629,7 @@ cdef class CArrayBuilder:
 
         for py_item in obj:
             if py_item is None:
-                code = ArrowArrayAppendNull(self._ptr, 1)
+                code = self._append_null()
             else:
                 # Cython raises the error from PyUnicode_AsUTF8AndSize()
                 # in the event that py_item is not a str(); however, we
@@ -644,7 +650,7 @@ cdef class CArrayBuilder:
 
         for py_item in obj:
             if py_item is None:
-                code = ArrowArrayAppendNull(self._ptr, 1)
+                code = self._append_null()
             else:
                 PyObject_GetBuffer(py_item, &buffer, PyBUF_ANY_CONTIGUOUS | PyBUF_FORMAT)
 
