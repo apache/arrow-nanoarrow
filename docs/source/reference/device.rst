@@ -18,15 +18,34 @@
 Device Extension Reference
 ==========================
 
+The nanoarrow device extension provides C and C++ helpers for the
+`Arrow C Device Data Interface <https://arrow.apache.org/docs/format/CDeviceDataInterface.html>`__.
+See :doc:`../getting-started/device` for build instructions, core concepts, and
+usage examples.
+
 C API
-------------------------
+-----
 
 .. doxygengroup:: nanoarrow_device
    :project: nanoarrow_c
    :members:
 
+CUDA Device
+-----------
+
+.. doxygengroup:: nanoarrow_device_cuda
+   :project: nanoarrow_c
+   :members:
+
+Apple Metal Device
+------------------
+
+.. doxygengroup:: nanoarrow_device_metal
+   :project: nanoarrow_c
+   :members:
+
 C++ Helpers
-------------------------
+-----------
 
 .. doxygengroup:: nanoarrow_device_hpp-unique
    :project: nanoarrow_c
