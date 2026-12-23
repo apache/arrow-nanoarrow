@@ -217,10 +217,11 @@ In nanoarrow, types, fields, and schemas are all represented by a
 \link[=as_nanoarrow_schema]{nanoarrow_schema}. These functions are convenience
 constructors to create these objects in a readable way. Use \code{\link[=na_type]{na_type()}} to
 construct types based on the constructor name, which is also the name that
-prints/is returned by \code{\link[=nanoarrow_schema_parse]{nanoarrow_schema_parse()}}.
+prints and is returned as the \code{type} element by \code{\link[=nanoarrow_schema_parse]{nanoarrow_schema_parse()}}.
 }
 \examples{
 na_int32()
 na_struct(list(col1 = na_int32()))
+nanoarrow_schema_parse(na_int32())$type
 
 }
