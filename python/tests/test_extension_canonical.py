@@ -44,3 +44,17 @@ def test_extension_bool8():
 
     bool8_array = na.Array(sequence[1], na.bool8())
     assert bool8_array.to_pylist() == [True, False, False, True]
+
+
+def test_extension_bool8_sliced():
+    c_array = na.c_array([True, True, False, None, False], na.bool8())
+    bool8_array = na.Array(c_array[2:])
+    assert bool8_array.to_pylist() == [False, None, False]
+    assert [item.as_py() for item in bool8_array.iter_scalar()] == [False, None, False]
+
+    sequence = bool8_array.to_pysequence(handle_nulls=na.nulls_separate())
+    assert list(sequence[0]) == [True, False, True]
+    assert list(sequence[1]) == [False, False, False]
+
+    c_array = na.c_array([True, True, False], na.bool8(nullable=False))
+    assert na.Array(c_array[1:]).to_pylist() == [True, False]

@@ -60,6 +60,7 @@ class Bool8Extension(extension.Extension):
         length: int,
     ) -> Optional[Iterator[Optional[bool]]]:
         view = py_iterator._array_view
+        offset += view.offset
         items = map(bool, view.buffer(1).elements(offset, length))
 
         if py_iterator._contains_nulls():
