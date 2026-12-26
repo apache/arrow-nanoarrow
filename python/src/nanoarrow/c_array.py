@@ -110,7 +110,7 @@ def c_array(obj, schema=None) -> CArray:
     # Use the ArrayBuilder classes to handle various strategies for other
     # types of objects (e.g., iterable, pybuffer, empty).
     try:
-        builder_cls = _resolve_builder(obj)
+        builder_cls = _resolve_builder(obj, schema)
     except Exception as e:
         raise TypeError(
             f"Can't convert object of type {type(obj).__name__} "
@@ -130,8 +130,8 @@ def c_array(obj, schema=None) -> CArray:
         ) from e
 
 
-def _resolve_builder(obj):
-    if _obj_is_empty(obj):
+def _resolve_builder(obj, schema=None):
+    if _obj_is_empty(obj) and (schema is not None or not obj_is_buffer(obj)):
         return EmptyArrayBuilder
 
     if obj_is_buffer(obj):
@@ -375,7 +375,7 @@ class EmptyArrayBuilder(ArrayBuilder):
 
     @classmethod
     def infer_schema(cls, obj) -> Tuple[Any, CSchema]:
-        return obj, CSchemaBuilder.allocate().set_type(_types.NA)
+        return obj, CSchemaBuilder.allocate().set_type(_types.NA).finish()
 
     def start_building(self) -> None:
         self._c_builder.start_appending()
