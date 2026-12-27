@@ -787,7 +787,7 @@ ArrowErrorCode ArrowDecimalAppendStringToBuffer(const struct ArrowDecimal* decim
     return NANOARROW_OK;
   }
 
-  int is_negative = buffer->data[0] == '-';
+  int is_negative = buffer->data[buffer_size] == '-';
   int64_t num_digits = digits_size - is_negative;
   if (num_digits <= decimal->scale) {
     // e.g., digits are -12345 and scale is 6 -> -0.012345
@@ -796,7 +796,7 @@ ArrowErrorCode ArrowDecimalAppendStringToBuffer(const struct ArrowDecimal* decim
     NANOARROW_RETURN_NOT_OK(
         ArrowBufferResize(buffer, buffer->size_bytes + num_zeros_after_decimal + 2, 0));
 
-    uint8_t* digits_start = buffer->data + is_negative;
+    uint8_t* digits_start = buffer->data + buffer_size + is_negative;
     memmove(digits_start + num_zeros_after_decimal + 2, digits_start,
             _ArrowInt64ToSizeT(num_digits));
     *digits_start++ = '0';
