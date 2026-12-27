@@ -440,6 +440,14 @@ static ArrowErrorCode ArrowIpcEncodeFieldType(flatcc_builder_t* builder,
       FLATCC_RETURN_UNLESS_0(Field_type_LargeList_create(builder), error);
       return NANOARROW_OK;
 
+    case NANOARROW_TYPE_LIST_VIEW:
+      FLATCC_RETURN_UNLESS_0(Field_type_ListView_create(builder), error);
+      return NANOARROW_OK;
+
+    case NANOARROW_TYPE_LARGE_LIST_VIEW:
+      FLATCC_RETURN_UNLESS_0(Field_type_LargeListView_create(builder), error);
+      return NANOARROW_OK;
+
     case NANOARROW_TYPE_FIXED_SIZE_LIST:
       FLATCC_RETURN_UNLESS_0(
           Field_type_FixedSizeList_create(builder, schema_view->fixed_size), error);
