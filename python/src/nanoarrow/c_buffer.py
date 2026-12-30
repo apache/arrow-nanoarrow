@@ -45,7 +45,8 @@ def c_buffer(obj, schema=None) -> CBuffer:
     obj : buffer-like, tensor, or iterable
         A Python object that supports the Python buffer or DLPack protocols.
         This includes bytes, memoryview, bytearray, bulit-in types as well
-        as numpy arrays.
+        as numpy arrays. Buffers with more than one dimension are flattened and
+        must be C-contiguous.
     schema :  schema-like, optional
         The data type of the desired buffer as sanitized by
         :func:`c_schema`. Only values that make sense as buffer types are

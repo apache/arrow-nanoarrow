@@ -27,7 +27,8 @@ from cpython cimport (
     PyBuffer_Release,
     PyObject_GetBuffer,
     PyBUF_FORMAT,
-    PyBUF_ANY_CONTIGUOUS
+    PyBUF_ANY_CONTIGUOUS,
+    PyBuffer_IsContiguous,
 )
 from cpython.ref cimport Py_INCREF, Py_DECREF
 
@@ -484,6 +485,12 @@ cdef object c_buffer_set_pybuffer(object obj, ArrowBuffer** c_buffer):
     cdef int rc = PyObject_GetBuffer(obj, &buffer, PyBUF_FORMAT | PyBUF_ANY_CONTIGUOUS)
     if rc != 0:
         raise BufferError()
+
+    # Elements are wrapped in memory order, which is only their logical order if the
+    # buffer is C-contiguous (e.g., not for a transposed two-dimensional array)
+    if not PyBuffer_IsContiguous(&buffer, b'C'):
+        PyBuffer_Release(&buffer)
+        raise ValueError("Can't wrap a buffer that is not C-contiguous")
 
     # Return buffer's format string so that the caller can calculate its ArrowType
     try:

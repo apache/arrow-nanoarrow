@@ -88,6 +88,52 @@ def test_c_buffer_pybuffer():
     assert repr(buffer).startswith("nanoarrow.c_buffer.CBuffer(uint8[26 b] 97 98")
 
 
+def test_c_buffer_pybuffer_multidimensional():
+    data = memoryview(bytes(range(6))).cast("B", (2, 3))
+    assert list(na.c_buffer(data)) == [0, 1, 2, 3, 4, 5]
+
+
+def test_c_buffer_pybuffer_not_c_contiguous():
+    np = pytest.importorskip("numpy")
+
+    data = np.arange(6, dtype=np.int32).reshape(2, 3)
+    assert list(na.c_buffer(data)) == [0, 1, 2, 3, 4, 5]
+
+    for obj in (data.T, memoryview(data.T)):
+        with pytest.raises(ValueError, match="not C-contiguous"):
+            na.c_buffer(obj)
+        with pytest.raises(ValueError, match="not C-contiguous"):
+            na.c_array(obj)
+
+    # An explicit copy in C order gives the elements in their logical order
+    assert list(na.c_buffer(data.T.copy(order="C"))) == [0, 3, 1, 4, 2, 5]
+
+    # With at most one dimension longer than one, both orders are the same
+    assert list(na.c_buffer(data[:1].T)) == [0, 1, 2]
+
+
+def test_c_buffer_pybuffer_not_c_contiguous_is_released():
+    np = pytest.importorskip("numpy")
+
+    transposed = memoryview(np.zeros((2, 3)).T)
+    with pytest.raises(ValueError, match="not C-contiguous"):
+        na.c_buffer(transposed)
+
+    # Raises BufferError if the memoryview still has exports
+    transposed.release()
+
+
+def test_c_buffer_pybuffer_pyarrow_tensor():
+    np = pytest.importorskip("numpy")
+    pa = pytest.importorskip("pyarrow")
+
+    # Unlike numpy, a pyarrow.Tensor exports its buffer even if it doesn't have the
+    # requested contiguity
+    for data in (np.arange(6)[::2], np.arange(6).reshape(2, 3).T):
+        with pytest.raises(ValueError, match="not C-contiguous"):
+            na.c_buffer(pa.Tensor.from_numpy(data))
+
+
 def test_c_buffer_unsupported_type():
     with pytest.raises(TypeError, match="Can't convert object of type NoneType"):
         na.c_buffer(None, na.int32())
