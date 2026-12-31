@@ -493,7 +493,7 @@
 - **python**: declare the package as compatible with free-threaded CPython and fix thread-safety issues (#1035)
 - **python**: Iterate over ListView and LargeListView arrays (#1041)
 - **python**: Support decimal32 and decimal64 types (#1047)
-- **python**: Allow passing an iterable of `datetime.date` obejcts to `Array(iterable, <date32 or date64>)` by converting the values to the appropriate integer representation (#1027)
+- **python**: Allow passing an iterable of `datetime.date` objects to `Array(iterable, <date32 or date64>)` by converting the values to the appropriate integer representation (#1027)
 - **python**: check Cython stubs against compiled extensions (#1026)
 - **r**: cache strings read from ALTREP vectors (#1044)
 - **r**: add a function for lazy R callbacks (#975)
