@@ -502,6 +502,11 @@ static int nanoarrow_materialize_data_frame(struct RConverter* converter,
     return EINVAL;
   }
 
+  // Child converters are only initialized when the field counts match.
+  if (converter->array_view.n_children != converter->n_children) {
+    return EINVAL;
+  }
+
   SEXP converter_shelter = R_ExternalPtrProtected(converter_xptr);
   SEXP child_converter_xptrs = VECTOR_ELT(converter_shelter, 3);
 
