@@ -115,6 +115,7 @@ SEXP nanoarrow_c_pointer_release(SEXP ptr) {
   } else if (Rf_inherits(ptr, "nanoarrow_array_stream")) {
     struct ArrowArrayStream* obj = (struct ArrowArrayStream*)R_ExternalPtrAddr(ptr);
     if (obj != NULL && obj->release != NULL) {
+      array_stream_check_can_release(obj);
       obj->release(obj);
       obj->release = NULL;
     }

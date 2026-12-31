@@ -280,21 +280,28 @@ test_that("function_array_stream() rejects evaluation on a non-R thread", {
   stream$release()
 })
 
-test_that("function_array_stream() defers cleanup when its callback releases it", {
-  gc()
-  preserved_empty()
-  baseline <- preserved_count()
-  during_callback <- NULL
-  stream <- function_array_stream(function() {
-    nanoarrow_pointer_release(stream)
-    during_callback <<- preserved_count()
-    NULL
-  }, na_int32())
+test_that("function_array_stream() rejects release during its callback", {
+  for (wrapped in c(FALSE, TRUE)) {
+    stream <- function_array_stream(function() {
+      nanoarrow_pointer_release(stream)
+      NULL
+    }, na_int32())
 
-  expect_null(stream$get_next())
-  expect_false(nanoarrow_pointer_is_valid(stream))
-  expect_gt(during_callback, baseline)
-  expect_lte(preserved_count(), baseline)
+    if (wrapped) {
+      finalized <- FALSE
+      stream <- array_stream_set_finalizer(stream, function() finalized <<- TRUE)
+      exported <- nanoarrow_allocate_array_stream()
+      nanoarrow_pointer_export(stream, exported)
+      stream <- exported
+    }
+
+    expect_error(stream$get_next(), "while its callback is running")
+    expect_true(nanoarrow_pointer_is_valid(stream))
+    if (wrapped) expect_false(finalized)
+    stream$release()
+    expect_false(nanoarrow_pointer_is_valid(stream))
+    if (wrapped) expect_true(finalized)
+  }
 })
 
 test_that("function_array_stream() releases preserved state exactly once", {
