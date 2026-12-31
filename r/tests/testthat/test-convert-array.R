@@ -295,6 +295,11 @@ test_that("convert to vector works for struct-style vectors", {
     convert_array(array, as.POSIXlt("2021-01-01", tz = "America/Halifax")),
     as.POSIXlt("2021-01-01", tz = "America/Halifax")
   )
+
+  expect_error(
+    convert_array(as_nanoarrow_array(data.frame(a = 1L)), as.POSIXlt(Sys.Date())),
+    "Can't convert array .* to R vector of type POSIXlt"
+  )
 })
 
 test_that("convert to vector works for unspecified()", {
@@ -330,6 +335,15 @@ test_that("convert to vector works for unspecified()", {
       convert_array(array, vctrs::unspecified()),
       vctrs::vec_cast(rep(NA, 10), vctrs::unspecified())
     ),
+    class = "nanoarrow_warning_lossy_conversion"
+  )
+
+  # An array with no missing values can omit its validity bitmap
+  array <- as_nanoarrow_array(1:3)
+  expect_warning(
+    expect_identical(convert_array(array, vctrs::unspecified()), vctrs::unspecified(3)),
+    "3 value(s) that were non-null set to NA",
+    fixed = TRUE,
     class = "nanoarrow_warning_lossy_conversion"
   )
 })
