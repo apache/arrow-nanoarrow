@@ -28,7 +28,13 @@ schemas.}
 \item{validate}{Use \code{FALSE} to skip schema validation}
 }
 \value{
-An object of class 'nanoarrow_schema'
+\itemize{
+\item \code{as_nanoarrow_schema()}, \code{infer_nanoarrow_schema()}, and
+\code{nanoarrow_schema_modify()} return an object of class
+'nanoarrow_schema'.
+\item \code{nanoarrow_schema_parse()} returns a named \code{list()} of parsed schema
+components (see Details).
+}
 }
 \description{
 In nanoarrow a 'schema' refers to a \verb{struct ArrowSchema} as defined in the
@@ -37,8 +43,56 @@ Arrow C Data interface. This data structure can be used to represent an
 in nanoarrow, an \code{\link[arrow:schema]{arrow::schema()}} and a non-nullable \code{\link[arrow:struct]{arrow::struct()}}
 are represented identically.
 }
+\details{
+Use \code{nanoarrow_schema_parse()} to parse a \code{nanoarrow_schema} into a named
+\code{list()} containing its string type representation and any type-specific
+parameters. In particular, \code{nanoarrow_schema_parse(x)$type} returns a
+\code{character(1)} type name (e.g., \code{"int16"}, \code{"int32"}, \code{"string"},
+\code{"timestamp"}, \code{"struct"}) matching the type names used by \code{\link[=na_type]{na_type()}}.
+Only components applicable to the schema's type are included in the returned
+list:
+\itemize{
+\item \code{type}: A \code{character(1)} name of the Arrow data type. For extension types,
+this is the underlying Arrow data type name (see \code{extension_name}).
+\item \code{storage_type}: A \code{character(1)} name of the underlying Arrow storage type.
+This is identical to \code{type} except for logical types with a distinct
+physical representation. For example, it is \code{"int32"} for \code{"date32"} and
+\code{"time32"}, \code{"int64"} for \code{"date64"}, \code{"time64"}, \code{"timestamp"}, and
+\code{"duration"}, or the index integer type for \code{"dictionary"}.
+\item \code{extension_name}: For extension types, a \code{character(1)} extension type
+name (from \code{"ARROW:extension:name"} metadata).
+\item \code{extension_metadata}: For extension types with \code{"ARROW:extension:metadata"}
+metadata, a \code{raw()} vector of extension metadata bytes.
+\item \code{fixed_size}: For \code{fixed_size_binary} and \code{fixed_size_list} types, an
+\code{integer(1)} byte width or list size.
+\item \code{decimal_bitwidth}, \code{decimal_precision}, \code{decimal_scale}: For \code{decimal32},
+\code{decimal64}, \code{decimal128}, and \code{decimal256} types, \code{integer(1)} values
+giving the bit width (\code{32L}, \code{64L}, \code{128L}, or \code{256L}), precision, and
+scale.
+\item \code{time_unit}: For \code{time32}, \code{time64}, \code{timestamp}, and \code{duration} types, a
+\code{character(1)} time unit (\code{"s"}, \code{"ms"}, \code{"us"}, or \code{"ns"}).
+\item \code{timezone}: For \code{timestamp} types, a \code{character(1)} timezone string (\code{""}
+for naive timestamps without a timezone).
+\item \code{union_type_ids}: For \code{sparse_union} and \code{dense_union} types, an
+\code{integer()} vector of union type IDs.
+\item \code{children}: When \code{recursive = TRUE} and the schema has one or more
+children, a \code{list()} of parsed child schemas.
+}
+
+For dictionary-encoded schemas, \code{type} is \code{"dictionary"} and \code{storage_type}
+is the index integer type; parse \code{x$dictionary} separately to inspect the
+dictionary value type.
+}
 \examples{
 infer_nanoarrow_schema(integer())
 infer_nanoarrow_schema(data.frame(x = integer()))
+
+# Parse a schema to get its string type name and type parameters
+nanoarrow_schema_parse(na_int16())$type
+nanoarrow_schema_parse(na_timestamp("us", timezone = "UTC"))
+
+# Parse child schemas recursively
+df_schema <- infer_nanoarrow_schema(data.frame(x = integer(), y = character()))
+nanoarrow_schema_parse(df_schema, recursive = TRUE)
 
 }

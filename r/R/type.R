@@ -21,7 +21,7 @@
 #' [nanoarrow_schema][as_nanoarrow_schema]. These functions are convenience
 #' constructors to create these objects in a readable way. Use [na_type()] to
 #' construct types based on the constructor name, which is also the name that
-#' prints/is returned by [nanoarrow_schema_parse()].
+#' prints and is returned as the `type` element by [nanoarrow_schema_parse()].
 #'
 #' @param type_name The name of the type (e.g., "int32"). This form of the
 #'   constructor is useful for writing tests that loop over many types.
@@ -63,6 +63,7 @@
 #' @examples
 #' na_int32()
 #' na_struct(list(col1 = na_int32()))
+#' nanoarrow_schema_parse(na_int32())$type
 #'
 na_type <- function(type_name, byte_width = NULL, unit = NULL, timezone = NULL,
                     precision = NULL, scale = NULL,
