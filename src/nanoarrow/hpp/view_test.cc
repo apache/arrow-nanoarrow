@@ -25,6 +25,26 @@
 
 using testing::ElementsAre;
 
+TEST(NanoarrowHppTest, NanoarrowHppStringViewEquality) {
+  using namespace nanoarrow::literals;
+
+  EXPECT_TRUE("a\0b"_asv == "a\0b"_asv);
+  EXPECT_FALSE("a\0b"_asv == "a\0c"_asv);
+  EXPECT_FALSE("a"_asv == "ab"_asv);
+
+  ArrowStringView empty = {nullptr, 0};
+  EXPECT_TRUE(empty == ""_asv);
+
+  ArrowStringView invalid = {nullptr, -1};
+  EXPECT_FALSE(invalid == invalid);
+
+#if SIZE_MAX < INT64_MAX
+  // A length that truncates to zero must not compare equal or access either pointer.
+  invalid.size_bytes = static_cast<int64_t>(SIZE_MAX) + 1;
+  EXPECT_FALSE(invalid == invalid);
+#endif
+}
+
 TEST(NanoarrowHppTest, NanoarrowHppViewArrayAsTest) {
   nanoarrow::UniqueBuffer is_valid, floats;
   nanoarrow::BufferInitSequence(is_valid.get(), std::vector<uint8_t>{0xFF});
@@ -122,7 +142,7 @@ TEST_P(BinaryViewTypeTestFixture, NanoarrowHppViewBinaryViewArrayAsBytesTest) {
     if (i == 1 || i == 3) {
       EXPECT_EQ(slot, nanoarrow::NA);
     } else {
-      EXPECT_EQ(slot, expected.at(i));
+      EXPECT_EQ(slot, expected.at(_ArrowInt64ToSizeT(i)));
     }
     ++i;
   }
@@ -132,7 +152,7 @@ TEST_P(BinaryViewTypeTestFixture, NanoarrowHppViewBinaryViewArrayAsBytesTest) {
     if (i == 1 || i == 3) {
       EXPECT_EQ(slot, nanoarrow::NA);
     } else {
-      EXPECT_EQ(slot, expected.at(i));
+      EXPECT_EQ(slot, expected.at(_ArrowInt64ToSizeT(i)));
     }
     ++i;
   }

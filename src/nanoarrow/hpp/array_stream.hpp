@@ -174,7 +174,7 @@ class VectorArrayStream {
   }
 
  private:
-  int64_t offset_;
+  size_t offset_;
   UniqueSchema schema_;
   std::vector<UniqueArray> arrays_;
 
@@ -185,7 +185,7 @@ class VectorArrayStream {
   }
 
   int GetNext(struct ArrowArray* array) {
-    if (offset_ < static_cast<int64_t>(arrays_.size())) {
+    if (offset_ < arrays_.size()) {
       arrays_[offset_++].move(array);
     } else {
       array->release = nullptr;

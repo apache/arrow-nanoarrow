@@ -301,7 +301,9 @@ ArrowErrorCode WriteDecimalMaybeNull(std::ostream& out, const ArrowArrayView* vi
     ArrowArrayViewGetDecimalUnsafe(view, i, decimal);
     tmp->size_bytes = 0;
     NANOARROW_RETURN_NOT_OK(ArrowDecimalAppendDigitsToBuffer(decimal, tmp));
-    out << R"(")" << std::string(reinterpret_cast<char*>(tmp->data), tmp->size_bytes)
+    out << R"(")"
+        << std::string(reinterpret_cast<char*>(tmp->data),
+                       _ArrowInt64ToSizeT(tmp->size_bytes))
         << R"(")";
     return NANOARROW_OK;
   }
@@ -1573,8 +1575,8 @@ ArrowErrorCode SetSchema(ArrowSchema* schema, const json& value,
   NANOARROW_RETURN_NOT_OK_WITH_ERROR(ArrowSchemaAllocateChildren(schema, fields.size()),
                                      error);
   for (int64_t i = 0; i < schema->n_children; i++) {
-    NANOARROW_RETURN_NOT_OK(
-        SetField(schema->children[i], fields[i], dictionaries, error));
+    NANOARROW_RETURN_NOT_OK(SetField(schema->children[i], fields[_ArrowInt64ToSizeT(i)],
+                                     dictionaries, error));
   }
 
   if (value.contains("metadata")) {
@@ -1663,8 +1665,8 @@ ArrowErrorCode SetField(ArrowSchema* schema, const json& value,
   NANOARROW_RETURN_NOT_OK_WITH_ERROR(ArrowSchemaAllocateChildren(schema, children.size()),
                                      error);
   for (int64_t i = 0; i < schema->n_children; i++) {
-    NANOARROW_RETURN_NOT_OK(
-        SetField(schema->children[i], children[i], dictionaries, error));
+    NANOARROW_RETURN_NOT_OK(SetField(schema->children[i], children[_ArrowInt64ToSizeT(i)],
+                                     dictionaries, error));
   }
 
   // Validate!
@@ -2130,9 +2132,9 @@ ArrowErrorCode SetArrayColumn(const json& value, const ArrowSchema* schema,
               error_prefix + "children has incorrect size"));
 
     for (int64_t i = 0; i < array_view->n_children; i++) {
-      NANOARROW_RETURN_NOT_OK(SetArrayColumn(children[i], schema->children[i],
-                                             array_view->children[i], array->children[i],
-                                             dictionaries, error, error_prefix));
+      NANOARROW_RETURN_NOT_OK(SetArrayColumn(
+          children[_ArrowInt64ToSizeT(i)], schema->children[i], array_view->children[i],
+          array->children[i], dictionaries, error, error_prefix));
     }
   }
 
@@ -2216,9 +2218,9 @@ ArrowErrorCode SetArrayBatch(const json& value, const ArrowSchema* schema,
             "RecordBatch children has incorrect size"));
 
   for (int64_t i = 0; i < array_view->n_children; i++) {
-    NANOARROW_RETURN_NOT_OK(SetArrayColumn(columns[i], schema->children[i],
-                                           array_view->children[i], array->children[i],
-                                           dictionaries, error));
+    NANOARROW_RETURN_NOT_OK(SetArrayColumn(columns[_ArrowInt64ToSizeT(i)],
+                                           schema->children[i], array_view->children[i],
+                                           array->children[i], dictionaries, error));
   }
 
   // Validate the array view
@@ -2484,8 +2486,8 @@ ArrowErrorCode MetadataToMap(const char* metadata,
   while (reader.remaining_keys > 0) {
     NANOARROW_RETURN_NOT_OK_WITH_ERROR(ArrowMetadataReaderRead(&reader, &key, &value),
                                        error);
-    out->insert({std::string(key.data, key.size_bytes),
-                 std::string(value.data, value.size_bytes)});
+    out->insert({std::string(key.data, _ArrowInt64ToSizeT(key.size_bytes)),
+                 std::string(value.data, _ArrowInt64ToSizeT(value.size_bytes))});
     metadata_num_keys++;
   }
 

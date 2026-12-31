@@ -2909,7 +2909,8 @@ TEST(ArrayTest, ArrayViewTestShortOffsetsBuffer) {
     // One byte short of a single offset, in a heap buffer of exactly that size
     int64_t offset_bytes =
         ArrowArrayViewGetBufferElementSizeBits(array_view.get(), 1) / 8;
-    std::unique_ptr<uint8_t[]> offsets(new uint8_t[offset_bytes - 1]());
+    std::unique_ptr<uint8_t[]> offsets(
+        new uint8_t[_ArrowInt64ToSizeT(offset_bytes - 1)]());
     array_view->buffer_views[1].data.as_uint8 = offsets.get();
     array_view->buffer_views[1].size_bytes = offset_bytes - 1;
 
@@ -5495,9 +5496,9 @@ TEST(ArrayViewTest, ArrayViewTestGetDecimal256) {
 static const uint8_t* CopyToMisalignedStorage(std::vector<uint64_t>* storage,
                                               struct ArrowBufferView view,
                                               int misalignment) {
-  storage->resize(view.size_bytes / sizeof(uint64_t) + 2);
+  storage->resize(_ArrowInt64ToSizeT(view.size_bytes) / sizeof(uint64_t) + 2);
   uint8_t* out = reinterpret_cast<uint8_t*>(storage->data()) + misalignment;
-  memcpy(out, view.data.data, view.size_bytes);
+  memcpy(out, view.data.data, _ArrowInt64ToSizeT(view.size_bytes));
   return out;
 }
 
@@ -5575,14 +5576,18 @@ TEST(ArrayViewTest, ArrayViewTestGetStringUnaligned) {
       for (int64_t i = 0; i < array_view->length; i++) {
         struct ArrowStringView string_view =
             ArrowArrayViewGetStringUnsafe(array_view.get(), i);
-        EXPECT_EQ(std::string(string_view.data, string_view.size_bytes), values[i + 1]);
+        EXPECT_EQ(
+            std::string(string_view.data, _ArrowInt64ToSizeT(string_view.size_bytes)),
+            values[_ArrowInt64ToSizeT(i + 1)]);
         struct ArrowBufferView bytes_view =
             ArrowArrayViewGetBytesUnsafe(array_view.get(), i);
-        EXPECT_EQ(std::string(bytes_view.data.as_char, bytes_view.size_bytes),
-                  values[i + 1]);
+        EXPECT_EQ(std::string(bytes_view.data.as_char,
+                              _ArrowInt64ToSizeT(bytes_view.size_bytes)),
+                  values[_ArrowInt64ToSizeT(i + 1)]);
 
         if ((type == NANOARROW_TYPE_STRING_VIEW || type == NANOARROW_TYPE_BINARY_VIEW) &&
-            values[i + 1].size() <= NANOARROW_BINARY_VIEW_INLINE_SIZE) {
+            values[_ArrowInt64ToSizeT(i + 1)].size() <=
+                NANOARROW_BINARY_VIEW_INLINE_SIZE) {
           // Inlined bytes must point into the views buffer, after the 4-byte size
           const uint8_t* view = array_view->buffer_views[1].data.as_uint8 +
                                 (array_view->offset + i) * sizeof(union ArrowBinaryView);

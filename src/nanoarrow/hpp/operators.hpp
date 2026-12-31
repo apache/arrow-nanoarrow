@@ -56,7 +56,9 @@ NANOARROW_CXX_NAMESPACE_END
 /// \ingroup nanoarrow_hpp-string_view_helpers
 inline bool operator==(ArrowStringView l, ArrowStringView r) {
   if (l.size_bytes != r.size_bytes) return false;
-  return memcmp(l.data, r.data, l.size_bytes) == 0;
+  if (!_ArrowInt64FitsInSizeT(l.size_bytes)) return false;
+  if (l.size_bytes == 0) return true;
+  return memcmp(l.data, r.data, _ArrowInt64ToSizeT(l.size_bytes)) == 0;
 }
 
 #endif

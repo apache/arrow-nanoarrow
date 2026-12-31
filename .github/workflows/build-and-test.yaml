@@ -29,6 +29,7 @@ on:
       - '.github/workflows/build-and-test.yaml'
       - 'src/nanoarrow/**'
       - 'meson.build'
+      - 'subprojects/**'
 
 permissions:
   contents: read
@@ -194,18 +195,27 @@ jobs:
 
   meson-build-windows:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
+          architecture: ${{ matrix.arch }}
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.arch }}
 
       # Meson 1.8.0 breaks build
       # https://github.com/apache/arrow-nanoarrow/issues/753
       - name: Install dependencies
         run: |
           python3 -m pip install --upgrade pip
-          python3 -m pip install "meson<1.8.0"
+          python3 -m pip install "meson<1.8.0" ninja
 
       - name: Run meson
         run: |
