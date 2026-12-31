@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">nanoarrow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,8 +33,14 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="nanoarrow-development-version">nanoarrow (development version)<a class="anchor" aria-label="anchor" href="#nanoarrow-development-version"></a></h2>
-<ul><li>Cache strings accessed through ALTREP vectors so repeated reads reuse their R strings, including across garbage collections (<a href="https://github.com/apache/arrow-nanoarrow/issues/952" class="external-link">#952</a>).</li>
+<h2 class="pkg-version" data-toc-text="0.10.0" id="nanoarrow-0100">nanoarrow 0.10.0<a class="anchor" aria-label="anchor" href="#nanoarrow-0100"></a></h2><p class="text-muted">CRAN release: 2026-12-16</p>
+<ul><li>Cache strings accessed through ALTREP vectors so repeated reads reuse their R strings, including across garbage collections (<a href="https://github.com/apache/arrow-nanoarrow/issues/952" class="external-link">#952</a>, <a href="https://github.com/apache/arrow-nanoarrow/issues/1044" class="external-link">#1044</a>).</li>
+<li>Add <code><a href="../reference/function_array_stream.html">function_array_stream()</a></code> for lazy R callbacks (<a href="https://github.com/apache/arrow-nanoarrow/issues/975" class="external-link">#975</a>).</li>
+<li>Scale timestamps before conversion to <code>POSIXct</code> (<a href="https://github.com/apache/arrow-nanoarrow/issues/1034" class="external-link">#1034</a>).</li>
+<li>Stabilize array buffer printing (<a href="https://github.com/apache/arrow-nanoarrow/issues/1007" class="external-link">#1007</a>).</li>
+<li>Reuse single-chunk nanoarrow vectors in <code><a href="../reference/as_nanoarrow_array.html">as_nanoarrow_array()</a></code> (<a href="https://github.com/apache/arrow-nanoarrow/issues/951" class="external-link">#951</a>).</li>
+<li>Convert <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code>-wrapped vectors without arrow installed (<a href="https://github.com/apache/arrow-nanoarrow/issues/954" class="external-link">#954</a>).</li>
+<li>Fix two int64 corruption bugs affecting <code>list&lt;int64&gt;</code> conversion (<a href="https://github.com/apache/arrow-nanoarrow/issues/933" class="external-link">#933</a>).</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.9.0" id="nanoarrow-090">nanoarrow 0.9.0<a class="anchor" aria-label="anchor" href="#nanoarrow-090"></a></h2><p class="text-muted">CRAN release: 2026-08-04</p>
