@@ -28,7 +28,7 @@ extern "C" {
 ///
 /// The Arrow Device and Stream interfaces are part of the
 /// Arrow C Device Data and Arrow C Device stream interfaces
-/// (https://arrow.apache.org/docs/dev/format/CDeviceDataInterface.html).
+/// (https://arrow.apache.org/docs/format/CDeviceDataInterface.html).
 /// See the Arrow documentation for detailed documentation of these structures.
 ///
 /// @{
@@ -169,9 +169,15 @@ static inline void ArrowDeviceArrayMove(struct ArrowDeviceArray* src,
 /// \brief Checks the nanoarrow runtime to make sure the run/build versions match
 NANOARROW_DLL ArrowErrorCode ArrowDeviceCheckRuntime(struct ArrowError* error);
 
+/// \brief A device-aware wrapper around an ArrowArrayView
 struct ArrowDeviceArrayView {
+  /// \brief The device associated with the array's buffers
   struct ArrowDevice* device;
+
+  /// \brief The underlying ArrowArrayView describing the array's buffers
   struct ArrowArrayView array_view;
+
+  /// \brief An optional device-specific synchronization event (see ArrowDeviceArray)
   void* sync_event;
 };
 
@@ -405,9 +411,9 @@ NANOARROW_DLL ArrowErrorCode ArrowDeviceBufferCopyAsync(struct ArrowDevice* devi
                                                         struct ArrowBufferView dst,
                                                         void* stream);
 
-/// \brief Copy a buffer into preallocated devie memory
+/// \brief Copy a buffer into preallocated device memory without a stream
 ///
-/// Returns ENOTSUP if a zero-copy move between devices is not possible.
+/// Convenience wrapper for the case where no stream is provided.
 static inline ArrowErrorCode ArrowDeviceBufferCopy(struct ArrowDevice* device_src,
                                                    struct ArrowBufferView src,
                                                    struct ArrowDevice* device_dst,
@@ -424,7 +430,7 @@ static inline ArrowErrorCode ArrowDeviceBufferCopy(struct ArrowDevice* device_sr
 /// \brief Get a CUDA device from type and ID
 ///
 /// device_type must be one of ARROW_DEVICE_CUDA or ARROW_DEVICE_CUDA_HOST;
-/// device_id must be between 0 and cudaGetDeviceCount - 1.
+/// device_id must be between 0 and cuDeviceGetCount - 1.
 NANOARROW_DLL struct ArrowDevice* ArrowDeviceCuda(ArrowDeviceType device_type,
                                                   int64_t device_id);
 

@@ -19,5 +19,6 @@ _build/
 *_generated.rst
 source/roadmap.rst
 source/getting-started/cpp.rst
+source/getting-started/device.rst
 source/getting-started/r.rst
 source/getting-started/python.rst

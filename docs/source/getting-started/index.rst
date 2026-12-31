@@ -24,3 +24,4 @@ Getting Started
    C/C++ <cpp>
    Python <python>
    R <r>
+   Device Extension <device>
