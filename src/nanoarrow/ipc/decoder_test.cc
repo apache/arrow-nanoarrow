@@ -2206,6 +2206,10 @@ INSTANTIATE_TEST_SUITE_P(
         arrow::run_end_encoded(arrow::int16(), arrow::utf8()),
         arrow::run_end_encoded(arrow::int32(), arrow::int64()),
         arrow::run_end_encoded(arrow::int64(), arrow::float64()),
+        // List view and large list view
+        arrow::list_view(arrow::field("some_custom_name", arrow::int32())),
+        arrow::large_list_view(arrow::field("some_custom_name", arrow::utf8())),
+        arrow::list_view(arrow::large_list_view(arrow::int32())),
         // Binary view and string view
         arrow::binary_view(), arrow::utf8_view(),
         arrow::struct_({arrow::field("col1", arrow::utf8_view()),
@@ -2773,6 +2777,12 @@ static std::shared_ptr<arrow::Array> MakeDeltaDictionaryValues(enum ArrowType ty
       EXPECT_TRUE(value_builder->Append(5).ok());
       return FinishDeltaBuilder(&builder);
     }
+    case NANOARROW_TYPE_LIST_VIEW: {
+      auto list = MakeDeltaDictionaryValues(NANOARROW_TYPE_LIST);
+      return arrow::ListViewArray::FromList(static_cast<const arrow::ListArray&>(*list),
+                                            arrow::default_memory_pool())
+          .ValueOrDie();
+    }
     case NANOARROW_TYPE_STRUCT: {
       auto int_builder = std::make_shared<arrow::Int32Builder>();
       auto string_builder = std::make_shared<arrow::StringBuilder>();
@@ -2897,6 +2907,7 @@ INSTANTIATE_TEST_SUITE_P(NanoarrowIpcDecoder, DeltaDictionaryTypeTest,
                                            NANOARROW_TYPE_UINT64, NANOARROW_TYPE_DOUBLE,
                                            NANOARROW_TYPE_STRING, NANOARROW_TYPE_BINARY,
                                            NANOARROW_TYPE_DECIMAL128, NANOARROW_TYPE_LIST,
+                                           NANOARROW_TYPE_LIST_VIEW,
                                            NANOARROW_TYPE_STRUCT,
                                            NANOARROW_TYPE_FIXED_SIZE_LIST));
 #endif
@@ -3218,6 +3229,258 @@ static void TestViewArrayRoundtrip(bool swap_endian) {
 TEST(NanoarrowIpcTest, NanoarrowIpcViewArrayRoundtrip) { TestViewArrayRoundtrip(false); }
 
 TEST(NanoarrowIpcTest, NanoarrowIpcViewArraySwapEndian) { TestViewArrayRoundtrip(true); }
+
+// Append integers to a buffer in this system's byte order or in the other one
+static void AppendTestInts(struct ArrowBuffer* buffer, const std::vector<int64_t>& values,
+                           bool is_64_bit, bool swap_endian) {
+  for (int64_t value : values) {
+    if (is_64_bit) {
+      uint64_t item = static_cast<uint64_t>(value);
+      item = swap_endian ? bswap64(item) : item;
+      ASSERT_EQ(ArrowBufferAppend(buffer, &item, sizeof(item)), NANOARROW_OK);
+    } else {
+      uint32_t item = static_cast<uint32_t>(value);
+      item = swap_endian ? bswap32(item) : item;
+      ASSERT_EQ(ArrowBufferAppend(buffer, &item, sizeof(item)), NANOARROW_OK);
+    }
+  }
+}
+
+struct ListViewTestCase {
+  enum ArrowType type;
+  std::vector<int64_t> offsets;
+  std::vector<int64_t> sizes;
+  bool swap_endian;
+};
+
+// A struct<outer: V<V<int32>>> array, where V is the list view type. The outer
+// array has the given offsets and sizes and a null at index 3 (if it is that long). The
+// inner array and its child have eight elements each.
+static void MakeListViewStructArray(const ListViewTestCase& test_case,
+                                    struct ArrowSchema* schema,
+                                    struct ArrowArray* array) {
+  ArrowSchemaInit(schema);
+  ASSERT_EQ(ArrowSchemaSetTypeStruct(schema, 1), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetType(schema->children[0], test_case.type), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetName(schema->children[0], "outer"), NANOARROW_OK);
+  struct ArrowSchema* inner_schema = schema->children[0]->children[0];
+  ASSERT_EQ(ArrowSchemaSetType(inner_schema, test_case.type), NANOARROW_OK);
+  ASSERT_EQ(ArrowSchemaSetType(inner_schema->children[0], NANOARROW_TYPE_INT32),
+            NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayInitFromSchema(array, schema, nullptr), NANOARROW_OK);
+
+  bool is_large = test_case.type == NANOARROW_TYPE_LARGE_LIST_VIEW;
+  bool swap_endian = test_case.swap_endian;
+  struct ArrowArray* outer = array->children[0];
+  struct ArrowArray* inner = outer->children[0];
+  struct ArrowArray* values = inner->children[0];
+
+  array->length = outer->length = static_cast<int64_t>(test_case.offsets.size());
+  if (outer->length > 3) {
+    ASSERT_EQ(ArrowBitmapAppend(ArrowArrayValidityBitmap(outer), 1, outer->length),
+              NANOARROW_OK);
+    ArrowBitClear(ArrowArrayValidityBitmap(outer)->buffer.data, 3);
+    outer->null_count = 1;
+  }
+  ASSERT_NO_FATAL_FAILURE(AppendTestInts(ArrowArrayBuffer(outer, 1), test_case.offsets,
+                                         is_large, swap_endian));
+  ASSERT_NO_FATAL_FAILURE(
+      AppendTestInts(ArrowArrayBuffer(outer, 2), test_case.sizes, is_large, swap_endian));
+
+  inner->length = values->length = 8;
+  ASSERT_NO_FATAL_FAILURE(AppendTestInts(
+      ArrowArrayBuffer(inner, 1), {7, 6, 5, 4, 3, 2, 1, 0}, is_large, swap_endian));
+  ASSERT_NO_FATAL_FAILURE(AppendTestInts(
+      ArrowArrayBuffer(inner, 2), {1, 2, 0, 4, 1, 1, 7, 8}, is_large, swap_endian));
+  ASSERT_NO_FATAL_FAILURE(AppendTestInts(ArrowArrayBuffer(values, 1),
+                                         {10, 11, 12, 13, 14, 15, 16, 17},
+                                         /*is_64_bit=*/false, swap_endian));
+
+  // Not validated, because some tests need invalid arrays
+  ASSERT_EQ(ArrowArrayFinishBuilding(array, NANOARROW_VALIDATION_LEVEL_NONE, nullptr),
+            NANOARROW_OK);
+}
+
+// Encode the test case as a RecordBatch and decode its header, leaving the message
+// (which the decoder refers to) and its body in the output buffers
+static void EncodeListViewStructArray(const ListViewTestCase& test_case,
+                                      struct ArrowIpcDecoder* decoder,
+                                      struct ArrowBuffer* message,
+                                      struct ArrowBuffer* body) {
+  struct ArrowError error;
+  nanoarrow::UniqueSchema schema;
+  nanoarrow::UniqueArray array;
+  ASSERT_NO_FATAL_FAILURE(MakeListViewStructArray(test_case, schema.get(), array.get()));
+  nanoarrow::UniqueArrayView array_view;
+  ASSERT_EQ(ArrowArrayViewInitFromSchema(array_view.get(), schema.get(), &error),
+            NANOARROW_OK)
+      << error.message;
+  ASSERT_EQ(ArrowArrayViewSetArrayMinimal(array_view.get(), array.get(), &error),
+            NANOARROW_OK)
+      << error.message;
+
+  nanoarrow::ipc::UniqueEncoder encoder;
+  ASSERT_EQ(ArrowIpcEncoderInit(encoder.get()), NANOARROW_OK);
+  ASSERT_EQ(ArrowIpcEncoderEncodeSimpleRecordBatch(encoder.get(), array_view.get(), body,
+                                                   &error),
+            NANOARROW_OK)
+      << error.message;
+  ASSERT_EQ(ArrowIpcEncoderFinalizeBuffer(encoder.get(), /*encapsulate=*/true, message),
+            NANOARROW_OK);
+
+  ASSERT_EQ(ArrowIpcDecoderInit(decoder), NANOARROW_OK);
+  if (test_case.swap_endian) {
+    ASSERT_EQ(ArrowIpcDecoderSetEndianness(
+                  decoder, ArrowIpcSystemEndianness() == NANOARROW_IPC_ENDIANNESS_LITTLE
+                               ? NANOARROW_IPC_ENDIANNESS_BIG
+                               : NANOARROW_IPC_ENDIANNESS_LITTLE),
+              NANOARROW_OK);
+  }
+  ASSERT_EQ(ArrowIpcDecoderSetSchema(decoder, schema.get(), &error), NANOARROW_OK)
+      << error.message;
+  ASSERT_EQ(ArrowIpcDecoderDecodeHeader(decoder, {{message->data}, message->size_bytes},
+                                        &error),
+            NANOARROW_OK)
+      << error.message;
+}
+
+TEST(NanoarrowIpcTest, NanoarrowIpcListViewSchemaRoundtrip) {
+  struct ArrowError error;
+  for (auto type : {NANOARROW_TYPE_LIST_VIEW, NANOARROW_TYPE_LARGE_LIST_VIEW}) {
+    SCOPED_TRACE(ArrowTypeString(type));
+    nanoarrow::UniqueSchema schema;
+    nanoarrow::UniqueArray array;
+    ASSERT_NO_FATAL_FAILURE(
+        MakeListViewStructArray({type, {}, {}, false}, schema.get(), array.get()));
+
+    nanoarrow::ipc::UniqueEncoder encoder;
+    ASSERT_EQ(ArrowIpcEncoderInit(encoder.get()), NANOARROW_OK);
+    ASSERT_EQ(ArrowIpcEncoderEncodeSchema(encoder.get(), schema.get(), &error),
+              NANOARROW_OK)
+        << error.message;
+    nanoarrow::UniqueBuffer message;
+    ASSERT_EQ(
+        ArrowIpcEncoderFinalizeBuffer(encoder.get(), /*encapsulate=*/true, message.get()),
+        NANOARROW_OK);
+
+    nanoarrow::ipc::UniqueDecoder decoder;
+    ASSERT_EQ(ArrowIpcDecoderInit(decoder.get()), NANOARROW_OK);
+    ASSERT_EQ(ArrowIpcDecoderDecodeHeader(decoder.get(),
+                                          {{message->data}, message->size_bytes}, &error),
+              NANOARROW_OK)
+        << error.message;
+    nanoarrow::UniqueSchema roundtripped;
+    ASSERT_EQ(ArrowIpcDecoderDecodeSchema(decoder.get(), roundtripped.get(), &error),
+              NANOARROW_OK)
+        << error.message;
+    EXPECT_EQ(ArrowSchemaToString(roundtripped.get()), ArrowSchemaToString(schema.get()));
+  }
+}
+
+TEST(NanoarrowIpcTest, NanoarrowIpcListViewArrayRoundtrip) {
+  struct ArrowError error;
+  for (auto type : {NANOARROW_TYPE_LIST_VIEW, NANOARROW_TYPE_LARGE_LIST_VIEW}) {
+    // Elements that are out of order, overlap, or are empty (also at the very end of the
+    // child), and an array without elements
+    for (const ListViewTestCase& expected :
+         {ListViewTestCase{
+              type, {6, 0, 1, 0, 8, 3, 2, 0}, {2, 3, 3, 0, 0, 0, 1, 8}, false},
+          ListViewTestCase{type, {}, {}, false}}) {
+      nanoarrow::UniqueSchema schema;
+      nanoarrow::UniqueArray array;
+      ASSERT_NO_FATAL_FAILURE(
+          MakeListViewStructArray(expected, schema.get(), array.get()));
+      nanoarrow::UniqueArrayView array_view;
+      ASSERT_EQ(ArrowArrayViewInitFromSchema(array_view.get(), schema.get(), &error),
+                NANOARROW_OK);
+      ASSERT_EQ(ArrowArrayViewSetArray(array_view.get(), array.get(), &error),
+                NANOARROW_OK)
+          << error.message;
+
+      for (bool swap_endian : {false, true}) {
+        SCOPED_TRACE(::testing::Message()
+                     << ArrowTypeString(type) << ", length " << expected.offsets.size()
+                     << ", swap_endian " << swap_endian);
+        ListViewTestCase encoded = expected;
+        encoded.swap_endian = swap_endian;
+        nanoarrow::ipc::UniqueDecoder decoder;
+        nanoarrow::UniqueBuffer message, body;
+        ASSERT_NO_FATAL_FAILURE(
+            EncodeListViewStructArray(encoded, decoder.get(), message.get(), body.get()));
+
+        // Decode the whole batch and the inner list view on its own
+        struct ArrowBufferView body_view = {{body->data}, body->size_bytes};
+        struct ArrowArrayView* decoded;
+        ASSERT_EQ(ArrowIpcDecoderDecodeArrayView(decoder.get(), body_view, -1, &decoded,
+                                                 &error),
+                  NANOARROW_OK)
+            << error.message;
+        ASSERT_NO_FATAL_FAILURE(AssertArrayViewIdentical(decoded, array_view.get()));
+        EXPECT_EQ(decoded->children[0]->null_count, array->children[0]->null_count);
+        ASSERT_EQ(
+            ArrowIpcDecoderDecodeArrayView(decoder.get(), body_view, 1, &decoded, &error),
+            NANOARROW_OK)
+            << error.message;
+        ASSERT_NO_FATAL_FAILURE(
+            AssertArrayViewIdentical(decoded, array_view->children[0]->children[0]));
+
+        nanoarrow::UniqueArray decoded_array;
+        ASSERT_EQ(
+            ArrowIpcDecoderDecodeArray(decoder.get(), body_view, -1, decoded_array.get(),
+                                       NANOARROW_VALIDATION_LEVEL_FULL, &error),
+            NANOARROW_OK)
+            << error.message;
+        nanoarrow::UniqueArrayView decoded_view;
+        ASSERT_EQ(ArrowArrayViewInitFromSchema(decoded_view.get(), schema.get(), &error),
+                  NANOARROW_OK);
+        ASSERT_EQ(ArrowArrayViewSetArray(decoded_view.get(), decoded_array.get(), &error),
+                  NANOARROW_OK)
+            << error.message;
+        ASSERT_NO_FATAL_FAILURE(
+            AssertArrayViewIdentical(decoded_view.get(), array_view.get()));
+      }
+    }
+  }
+}
+
+TEST(NanoarrowIpcTest, NanoarrowIpcDecodeInvalidListView) {
+  struct ArrowError error;
+  for (auto type : {NANOARROW_TYPE_LIST_VIEW, NANOARROW_TYPE_LARGE_LIST_VIEW}) {
+    const int64_t max = type == NANOARROW_TYPE_LIST_VIEW ? INT32_MAX : INT64_MAX;
+    const struct {
+      int64_t offset;
+      int64_t size;
+      std::string message;
+    } cases[] = {{-1, 1, "Invalid negative offset -1 at index 1"},
+                 {-max - 1, 0, "Invalid negative offset"},
+                 {0, -1, "Invalid negative size -1 at index 1"},
+                 {0, 9, "exceeds length of child view: 8"},
+                 {8, 1, "exceeds length of child view: 8"},
+                 {9, 0, "exceeds length of child view: 8"},
+                 // The sum of these does not fit in the type of the offsets
+                 {1, max, "exceeds length of child view: 8"},
+                 {max, max, "exceeds length of child view: 8"}};
+
+    for (const auto& c : cases) {
+      for (bool swap_endian : {false, true}) {
+        SCOPED_TRACE(::testing::Message()
+                     << ArrowTypeString(type) << ", offset " << c.offset << ", size "
+                     << c.size << ", swap_endian " << swap_endian);
+        nanoarrow::ipc::UniqueDecoder decoder;
+        nanoarrow::UniqueBuffer message, body;
+        ASSERT_NO_FATAL_FAILURE(
+            EncodeListViewStructArray({type, {0, c.offset}, {1, c.size}, swap_endian},
+                                      decoder.get(), message.get(), body.get()));
+        nanoarrow::UniqueArray array;
+        EXPECT_EQ(ArrowIpcDecoderDecodeArray(
+                      decoder.get(), {{body->data}, body->size_bytes}, -1, array.get(),
+                      NANOARROW_VALIDATION_LEVEL_FULL, &error),
+                  EINVAL);
+        EXPECT_THAT(error.message, ::testing::HasSubstr(c.message));
+      }
+    }
+  }
+}
 
 // Builds an encapsulated RecordBatch message with one field node, n_buffers empty
 // buffers, and the given variadicBufferCounts (omitted if counts is nullptr)

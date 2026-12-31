@@ -1279,9 +1279,9 @@ static int ArrowIpcDecoderSetType(struct ArrowSchema* schema, ns(Field_table_t) 
     case ns(Type_FixedSizeList):
       return ArrowIpcDecoderSetTypeFixedSizeList(schema, type, error);
     case ns(Type_ListView):
+      return ArrowIpcDecoderSetTypeSimpleNested(schema, "+vl", error);
     case ns(Type_LargeListView):
-      ArrowErrorSet(error, "ListView/LargeListView not yet supported in IPC reader");
-      return ENOTSUP;
+      return ArrowIpcDecoderSetTypeSimpleNested(schema, "+vL", error);
     case ns(Type_Map):
       return ArrowIpcDecoderSetTypeMap(schema, type, error);
     case ns(Type_Union):
