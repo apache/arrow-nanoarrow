@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 
 
@@ -8,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>IPC Extension Reference &#8212; nanoarrow  documentation</title>
+    <title>IPC Extension Reference &#8212; nanoarrow 0.10.0</title>
   
   
   
@@ -27,25 +26,25 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
     <script src="../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'reference/ipc';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://arrow.apache.org/nanoarrow/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.9.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.10.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             false;
         </script>
@@ -55,6 +54,7 @@
     <link rel="next" title="Device Extension Reference" href="device.html" />
     <link rel="prev" title="Testing API Reference" href="testing.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
   
@@ -104,12 +104,12 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
   
-  <div class="col-lg-3 navbar-header-items__start">
+  <div class=" navbar-header-items__start">
     
       <div class="navbar-item">
 
@@ -124,33 +124,13 @@
   
   
   
-    <p class="title logo__title">nanoarrow  documentation</p>
+    <p class="title logo__title">nanoarrow 0.10.0</p>
   
 </a></div>
     
-      <div class="navbar-item">
-<div class="version-switcher__container dropdown pst-js-only">
-  <button id="pst-version-switcher-button-2"
-    type="button"
-    class="version-switcher__button btn btn-sm dropdown-toggle"
-    data-bs-toggle="dropdown"
-    aria-haspopup="listbox"
-    aria-controls="pst-version-switcher-list-2"
-    aria-label="Version switcher list"
-  >
-    Choose version  <!-- this text may get changed later by javascript -->
-    <span class="caret"></span>
-  </button>
-  <div id="pst-version-switcher-list-2"
-    class="version-switcher__menu dropdown-menu list-group-flush py-0"
-    role="listbox" aria-labelledby="pst-version-switcher-button-2">
-    <!-- dropdown will be populated by javascript on page load -->
-  </div>
-</div></div>
-    
   </div>
   
-  <div class="col-lg-9 navbar-header-items">
+  <div class=" navbar-header-items">
     
     <div class="me-auto navbar-header-items__center">
       
@@ -189,7 +169,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -198,19 +178,54 @@
       
       
         <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/apache/arrow-nanoarrow" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
       
     </div>
     
@@ -219,7 +234,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -228,7 +243,7 @@
   
 
   
-    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
       <span class="fa-solid fa-outdent"></span>
     </button>
   
@@ -242,7 +257,7 @@
       
       
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
         
 
@@ -289,19 +304,54 @@
       <div class="sidebar-header-items__end">
         
           <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/apache/arrow-nanoarrow" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
         
       </div>
     
@@ -341,7 +391,7 @@
 <li class="toctree-l1"><a class="reference internal" href="c.html">C API Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="cpp.html">C++ API Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="testing.html">Testing API Reference</a></li>
-<li class="toctree-l1 current active"><a class="current reference internal" href="#">IPC Extension Reference</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">IPC Extension Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="device.html">Device Extension Reference</a></li>
 </ul>
 </div>
@@ -380,7 +430,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -426,6 +476,12 @@
 <dd><p>Feature flag for a stream that uses compression. </p>
 </dd></dl>
 
+<dl class="cpp macro">
+<dt class="sig sig-object cpp" id="c.NANOARROW_IPC_COMPRESSION_LEVEL_DEFAULT">
+<span class="target" id="group__nanoarrow__ipc_1gacd4e74068dc87412ce1f337c18ba7072"></span><span class="sig-name descname"><span class="n"><span class="pre">NANOARROW_IPC_COMPRESSION_LEVEL_DEFAULT</span></span></span><a class="headerlink" href="#c.NANOARROW_IPC_COMPRESSION_LEVEL_DEFAULT" title="Link to this definition">#</a><br /></dt>
+<dd><p>Compression level that selects the codec’s default level. </p>
+</dd></dl>
+
 </div>
 <div class="breathe-sectiondef docutils container">
 <p class="breathe-sectiondef-title rubric" id="breathe-section-title-typedefs">Typedefs</p>
@@ -434,6 +490,22 @@
 <span id="_CPPv326ArrowIpcDecompressFunction"></span><span id="_CPPv226ArrowIpcDecompressFunction"></span><span id="ArrowIpcDecompressFunction"></span><span class="target" id="group__nanoarrow__ipc_1ga74ed8ec651ecc43c0de70f4a9b556571"></span><span class="k"><span class="pre">typedef</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv414ArrowErrorCode" title="ArrowErrorCode"><span class="n"><span class="pre">ArrowErrorCode</span></span></a><span class="w"> </span><span class="p"><span class="pre">(</span></span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">ArrowIpcDecompressFunction</span></span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">(</span></span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv415ArrowBufferView" title="ArrowBufferView"><span class="n"><span class="pre">ArrowBufferView</span></span></a><span class="w"> </span><span class="n"><span class="pre">src</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">uint8_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">dst</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">int64_t</span></span><span class="w"> </span><span class="n"><span class="pre">dst_size</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv410ArrowError" title="ArrowError"><span class="n"><span class="pre">ArrowError</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">error</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#_CPPv426ArrowIpcDecompressFunction" title="Link to this definition">#</a><br /></dt>
 <dd><p>A self-contained decompression function. </p>
 <p>For the most common compression type, ZSTD, this function is sufficient to capture the type of decompression that Arrow IPC requires (i.e., decompression where the uncompressed size was recorded). For other compression types, it may be more efficient to implement a full <a class="reference internal" href="#struct_arrow_ipc_decompressor"><span class="std std-ref">ArrowIpcDecompressor</span></a>, which allows for persistent state/allocations between decodes. </p>
+</dd></dl>
+
+<dl class="cpp type">
+<dt class="sig sig-object cpp" id="_CPPv424ArrowIpcCompressFunction">
+<span id="_CPPv324ArrowIpcCompressFunction"></span><span id="_CPPv224ArrowIpcCompressFunction"></span><span id="ArrowIpcCompressFunction"></span><span class="target" id="group__nanoarrow__ipc_1gad314b87b13d74a62085aa517154c20ac"></span><span class="k"><span class="pre">typedef</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv414ArrowErrorCode" title="ArrowErrorCode"><span class="n"><span class="pre">ArrowErrorCode</span></span></a><span class="w"> </span><span class="p"><span class="pre">(</span></span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">ArrowIpcCompressFunction</span></span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">(</span></span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv415ArrowBufferView" title="ArrowBufferView"><span class="n"><span class="pre">ArrowBufferView</span></span></a><span class="w"> </span><span class="n"><span class="pre">src</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n"><span class="pre">compression_level</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv411ArrowBuffer" title="ArrowBuffer"><span class="n"><span class="pre">ArrowBuffer</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">dst</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv410ArrowError" title="ArrowError"><span class="n"><span class="pre">ArrowError</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">error</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#_CPPv424ArrowIpcCompressFunction" title="Link to this definition">#</a><br /></dt>
+<dd><p>A self-contained compression function. </p>
+<p>Compresses src at compression_level and appends the compressed bytes to dst. Because the compressed size is not known in advance, implementations are responsible for reserving sufficient space in dst (e.g., using the compression library’s bound function) and must only append to dst.</p>
+<p>The interpretation of compression_level is codec-specific: NANOARROW_IPC_COMPRESSION_LEVEL_DEFAULT selects the codec’s default level and other values follow the underlying library’s conventions (see <a class="reference internal" href="#group__nanoarrow__ipc_1gaa10eebc627e9789d3ec6d31c5f439100"><span class="std std-ref">ArrowIpcGetCompressionLevelRange()</span></a>). <a class="reference internal" href="#group__nanoarrow__ipc_1ga5cdd97b8957f58f661f7a35f77e26035"><span class="std std-ref">ArrowIpcEncoderSetCompression()</span></a> rejects levels outside that range; the built-in functions clamp them if called directly. </p>
+</dd></dl>
+
+<dl class="cpp type">
+<dt class="sig sig-object cpp" id="_CPPv436ArrowIpcMessageMetadataVisitFunction">
+<span id="_CPPv336ArrowIpcMessageMetadataVisitFunction"></span><span id="_CPPv236ArrowIpcMessageMetadataVisitFunction"></span><span id="ArrowIpcMessageMetadataVisitFunction"></span><span class="target" id="group__nanoarrow__ipc_1gac9e301a40d4f45841dec5aa0bb42ad71"></span><span class="k"><span class="pre">typedef</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv414ArrowErrorCode" title="ArrowErrorCode"><span class="n"><span class="pre">ArrowErrorCode</span></span></a><span class="w"> </span><span class="p"><span class="pre">(</span></span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">ArrowIpcMessageMetadataVisitFunction</span></span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">(</span></span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv415ArrowStringView" title="ArrowStringView"><span class="n"><span class="pre">ArrowStringView</span></span></a><span class="w"> </span><span class="n"><span class="pre">key</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv415ArrowStringView" title="ArrowStringView"><span class="n"><span class="pre">ArrowStringView</span></span></a><span class="w"> </span><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">private_data</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv410ArrowError" title="ArrowError"><span class="n"><span class="pre">ArrowError</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">error</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#_CPPv436ArrowIpcMessageMetadataVisitFunction" title="Link to this definition">#</a><br /></dt>
+<dd><p>Callback invoked for each key/value pair by <a class="reference internal" href="#group__nanoarrow__ipc_1gac0f4a44a29b4244a63b6de69dc2f3fd7"><span class="std std-ref">ArrowIpcDecoderVisitMessageMetadata()</span></a>. </p>
+<p>Both key and value are borrowed and are passed with an explicit size because neither is required to be present nor free of embedded nulls: a key or value that the message omits is passed as an empty string view.</p>
+<p>Returning any value other than NANOARROW_OK will stop the visit and cause that value to be returned by <a class="reference internal" href="#group__nanoarrow__ipc_1gac0f4a44a29b4244a63b6de69dc2f3fd7"><span class="std std-ref">ArrowIpcDecoderVisitMessageMetadata()</span></a>. </p>
 </dd></dl>
 
 </div>
@@ -678,6 +750,55 @@
 
 <dl class="cpp function">
 <dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1ga0d91d7e299290e32b679ed9dea08e4af"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowIpcCompressFunction</span> <span class="pre">ArrowIpcGetZstdCompressionFunction</span> <span class="pre">(void)</span></span></dt>
+<dd><p>Get the compression function for ZSTD. </p>
+<p>The result will be NULL if nanoarrow was not built with NANOARROW_IPC_WITH_ZSTD. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1ga8164a2df51d6963dc5f0b778842598a8"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowIpcCompressFunction</span> <span class="pre">ArrowIpcGetLZ4CompressionFunction</span> <span class="pre">(void)</span></span></dt>
+<dd><p>Get the compression function for LZ4. </p>
+<p>The result will be NULL if nanoarrow was not built with NANOARROW_IPC_WITH_LZ4. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1gac65aabe05ccb72cc846613c7e921e644"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcSerialCompressor</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcCompressor</span> <span class="pre">*compressor,</span> <span class="pre">enum</span> <span class="pre">ArrowIpcCompressionType</span> <span class="pre">compression_type,</span> <span class="pre">int</span> <span class="pre">compression_level)</span></span></dt>
+<dd><p>An <a class="reference internal" href="#struct_arrow_ipc_compressor"><span class="std std-ref">ArrowIpcCompressor</span></a> implementation that performs compression in serial. </p>
+<p>The compressor compresses with compression_type at compression_level (see <a class="reference internal" href="#group__nanoarrow__ipc_1gad314b87b13d74a62085aa517154c20ac"><span class="std std-ref">ArrowIpcCompressFunction</span></a> for the interpretation of the level). Returns EINVAL if compression_type is not a valid compression type; whether it is supported by this build of nanoarrow is not checked until a buffer is compressed. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1gac4ae18c3396a5449d60f105f876d1343"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcSerialCompressorSetFunction</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcCompressor</span> <span class="pre">*compressor,</span> <span class="pre">enum</span> <span class="pre">ArrowIpcCompressionType</span> <span class="pre">compression_type,</span> <span class="pre">ArrowIpcCompressFunction</span> <span class="pre">compress_function)</span></span></dt>
+<dd><p>Override the <a class="reference internal" href="#group__nanoarrow__ipc_1gad314b87b13d74a62085aa517154c20ac"><span class="std std-ref">ArrowIpcCompressFunction</span></a> used for a specific compression type. </p>
+<p>This may be used to inject support for a particular type of compression if used with a version of nanoarrow with unknown or minimal capabilities. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1ga5063b571a0d3bead8119edffffbf06fa"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">const</span> <span class="pre">char</span> <span class="pre">*</span> <span class="pre">ArrowIpcCompressionTypeToString</span> <span class="pre">(enum</span> <span class="pre">ArrowIpcCompressionType</span> <span class="pre">compression_type)</span></span></dt>
+<dd><p>Get the name of a compression type. </p>
+<p>Returns “none”, “lz4”, or “zstd”, or “&lt;unknown compression type&gt;” for an unknown compression type (never NULL, so the result is safe to use in a format string). </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1ga51c00eb81041b9e10b1eb535d8c7d7d5"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcCompressionTypeFromString</span> <span class="pre">(const</span> <span class="pre">char</span> <span class="pre">*name,</span> <span class="pre">enum</span> <span class="pre">ArrowIpcCompressionType</span> <span class="pre">*compression_type_out,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
+<dd><p>Look up a compression type by name. </p>
+<p>Accepts exactly the names returned by <a class="reference internal" href="#group__nanoarrow__ipc_1ga5063b571a0d3bead8119edffffbf06fa"><span class="std std-ref">ArrowIpcCompressionTypeToString()</span></a>. Returns EINVAL (with an error message listing the accepted names) if name is not one of them. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1gaa10eebc627e9789d3ec6d31c5f439100"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcGetCompressionLevelRange</span> <span class="pre">(enum</span> <span class="pre">ArrowIpcCompressionType</span> <span class="pre">compression_type,</span> <span class="pre">int</span> <span class="pre">*min_level_out,</span> <span class="pre">int</span> <span class="pre">*max_level_out)</span></span></dt>
+<dd><p>Get the range of compression levels accepted by a codec. </p>
+<p>The range is inclusive and always contains NANOARROW_IPC_COMPRESSION_LEVEL_DEFAULT. For ZSTD it is ZSTD_minCLevel() to ZSTD_maxCLevel(), where negative levels favour speed; for LZ4 it is -65536 to LZ4F_compressionLevel_max(), where levels &gt;= 3 use LZ4HC and negative levels select an acceleration of 1 - level. Returns ENOTSUP if the codec is not supported by this build of nanoarrow and EINVAL if compression_type is not a codec (including NANOARROW_IPC_COMPRESSION_TYPE_NONE). </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
 <span class="target" id="group__nanoarrow__ipc_1ga4eabbe9d9ac220cad512e598333aba40"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcDecoderInit</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcDecoder</span> <span class="pre">*decoder)</span></span></dt>
 <dd><p>Initialize a decoder. </p>
 </dd></dl>
@@ -698,7 +819,7 @@
 <dt class="sig sig-object cpp">
 <span class="target" id="group__nanoarrow__ipc_1ga82d2f8a2c16838e69b2a083fefec9e0b"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcDecoderPeekHeader</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcDecoder</span> <span class="pre">*decoder,</span> <span class="pre">struct</span> <span class="pre">ArrowBufferView</span> <span class="pre">data,</span> <span class="pre">int32_t</span> <span class="pre">*prefix_size_bytes,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
 <dd><p>Peek at a message header. </p>
-<p>The first 8 bytes of an Arrow IPC message are 0xFFFFFFFF followed by the size of the header as a little-endian 32-bit integer. <a class="reference internal" href="#group__nanoarrow__ipc_1ga82d2f8a2c16838e69b2a083fefec9e0b"><span class="std std-ref">ArrowIpcDecoderPeekHeader()</span></a> reads these bytes and returns ESPIPE if there are not enough remaining bytes in data to read the entire header message, EINVAL if the first 8 bytes are not valid, ENODATA if the Arrow end-of-stream indicator has been reached, or NANOARROW_OK otherwise.</p>
+<p>The first 8 bytes of an Arrow IPC message are 0xFFFFFFFF followed by the size of the header as a little-endian 32-bit integer. <a class="reference internal" href="#group__nanoarrow__ipc_1ga82d2f8a2c16838e69b2a083fefec9e0b"><span class="std std-ref">ArrowIpcDecoderPeekHeader()</span></a> reads these bytes and returns ESPIPE if there are not enough remaining bytes in data to read the entire header message, EINVAL if the first 8 bytes are not valid, ENODATA if the Arrow end-of-stream indicator has been reached, or NANOARROW_OK otherwise. On platforms where ENODATA is not defined, ENOENT is returned for end of stream.</p>
 <p>Pre-1.0 messages were not prefixed with 0xFFFFFFFF. For these messages, a value of 4 will be placed into prefix_size_bytes; otherwise a value of 8 will be placed into prefix_size_bytes. </p>
 </dd></dl>
 
@@ -717,6 +838,24 @@
 <p>Runs <a class="reference internal" href="#group__nanoarrow__ipc_1ga82d2f8a2c16838e69b2a083fefec9e0b"><span class="std std-ref">ArrowIpcDecoderPeekHeader()</span></a> to ensure data is sufficiently large and decodes the content of the message header. If data contains a schema message, decoder.endianness and decoder.feature_flags is set and <a class="reference internal" href="#group__nanoarrow__ipc_1ga6537fc8201e2db40f973bd98ea609a8d"><span class="std std-ref">ArrowIpcDecoderDecodeSchema()</span></a> can be used to obtain the decoded schema. If data contains a record batch message, decoder.codec is set and a successful call can be followed by a call to <a class="reference internal" href="#group__nanoarrow__ipc_1gad011d3c21576e51ec713e128964c5008"><span class="std std-ref">ArrowIpcDecoderDecodeArray()</span></a>.</p>
 <p>In almost all cases this should be preceded by a call to <a class="reference internal" href="#group__nanoarrow__ipc_1ga44d81881fc64b77af37c3acf30bc6f51"><span class="std std-ref">ArrowIpcDecoderVerifyHeader()</span></a> to ensure decoding does not access data outside of the specified buffer.</p>
 <p>Returns EINVAL if the content of the message cannot be decoded or ENOTSUP if the content of the message uses features not supported by this library. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1gac6f6e05bf85fea2ed29e726ff3a6273c"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcDecoderGetMessageMetadata</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcDecoder</span> <span class="pre">*decoder,</span> <span class="pre">struct</span> <span class="pre">ArrowBuffer</span> <span class="pre">*out,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
+<dd><p>Get the custom metadata of the most recently decoded message. </p>
+<p>After a successful call to <a class="reference internal" href="#group__nanoarrow__ipc_1ga44d81881fc64b77af37c3acf30bc6f51"><span class="std std-ref">ArrowIpcDecoderVerifyHeader()</span></a> or <a class="reference internal" href="#group__nanoarrow__ipc_1ga7a0b784166e614901e2818d2a29a95dc"><span class="std std-ref">ArrowIpcDecoderDecodeHeader()</span></a>, copy the message’s custom_metadata into out using the same representation as ArrowSchema::metadata. Note that this is the metadata attached to the message itself and is distinct from the metadata of a Schema or Field that the message may contain.</p>
+<p>out is initialized by this call (i.e., it must not contain data) and the caller is responsible for calling ArrowBufferReset(). If the message had no custom metadata, out will be empty (i.e., out-&gt;data will be NULL) such that (const char*)out-&gt;data can be passed to <a class="reference internal" href="c.html#group__nanoarrow-schema_1ga1262f80405aae6863bfb2d16175a0796"><span class="std std-ref">ArrowSchemaSetMetadata()</span></a> or <a class="reference internal" href="c.html#group__nanoarrow-metadata_1gae624a07592bc13c7c98d3fb11f0d2f9f"><span class="std std-ref">ArrowMetadataReaderInit()</span></a>.</p>
+<p>To read a single key, pass (const char*)out-&gt;data to <a class="reference internal" href="c.html#group__nanoarrow-metadata_1gae6046e52178a8bd37c98a59b7fa57059"><span class="std std-ref">ArrowMetadataGetValue()</span></a>; to read every pair without copying, use <a class="reference internal" href="#group__nanoarrow__ipc_1gac0f4a44a29b4244a63b6de69dc2f3fd7"><span class="std std-ref">ArrowIpcDecoderVisitMessageMetadata()</span></a>.</p>
+<p>Returns ENOMEM if allocation fails, EINVAL if the metadata cannot be decoded, or NANOARROW_OK otherwise. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1gac0f4a44a29b4244a63b6de69dc2f3fd7"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcDecoderVisitMessageMetadata</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcDecoder</span> <span class="pre">*decoder,</span> <span class="pre">ArrowIpcMessageMetadataVisitFunction</span> <span class="pre">visit,</span> <span class="pre">void</span> <span class="pre">*private_data,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
+<dd><p>Visit each key/value pair in the most recently decoded message’s metadata. </p>
+<p>Unlike <a class="reference internal" href="#group__nanoarrow__ipc_1gac6f6e05bf85fea2ed29e726ff3a6273c"><span class="std std-ref">ArrowIpcDecoderGetMessageMetadata()</span></a>, this does not copy: the keys and values passed to visit point into the message header passed to <a class="reference internal" href="#group__nanoarrow__ipc_1ga44d81881fc64b77af37c3acf30bc6f51"><span class="std std-ref">ArrowIpcDecoderVerifyHeader()</span></a> or <a class="reference internal" href="#group__nanoarrow__ipc_1ga7a0b784166e614901e2818d2a29a95dc"><span class="std std-ref">ArrowIpcDecoderDecodeHeader()</span></a> and must not be retained beyond the lifetime of that data. private_data and error are passed to each invocation of visit.</p>
+<p>Returns the first non-NANOARROW_OK value returned by visit, or NANOARROW_OK if all pairs were visited. </p>
 </dd></dl>
 
 <dl class="cpp function">
@@ -870,6 +1009,38 @@
 
 <dl class="cpp function">
 <dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1ga05db635e4c433c34f40e69db45b55e2b"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcEncoderSetMessageMetadata</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcEncoder</span> <span class="pre">*encoder,</span> <span class="pre">struct</span> <span class="pre">ArrowBuffer</span> <span class="pre">*metadata,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
+<dd><p>Set the custom metadata of the next encoded message. </p>
+<p>Attaches metadata to the next message encoded by <a class="reference internal" href="#group__nanoarrow__ipc_1gabd2af9c33984ccc5b349b5247ef4655f"><span class="std std-ref">ArrowIpcEncoderEncodeSchema()</span></a>, <a class="reference internal" href="#group__nanoarrow__ipc_1ga08930a86ff9fb73a3e607967c9c84037"><span class="std std-ref">ArrowIpcEncoderEncodeSimpleRecordBatch()</span></a>, or <a class="reference internal" href="#group__nanoarrow__ipc_1gaead4027cadb01eab3467726abd8e0688"><span class="std std-ref">ArrowIpcEncoderEncodeSimpleDictionaryBatch()</span></a> (i.e., Message::custom_metadata, which is distinct from the metadata of the Schema or Field that the message may contain). The metadata applies to exactly one message: after a message is encoded the encoder’s message metadata is cleared. Any metadata that was set but not yet encoded is replaced by this call; pass NULL to clear it.</p>
+<p>metadata contains the same representation as ArrowSchema::metadata, as built by <a class="reference internal" href="c.html#group__nanoarrow-metadata_1gaa5ec9643870d9fc0e55ef78c3a374ec3"><span class="std std-ref">ArrowMetadataBuilderInit()</span></a>/ArrowMetadataBuilderAppend(). The encoder takes ownership of it: unless metadata is NULL it is moved into the encoder and left empty. Metadata containing no keys is equivalent to no metadata at all and no custom_metadata is encoded for it. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1ga5cdd97b8957f58f661f7a35f77e26035"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcEncoderSetCompression</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcEncoder</span> <span class="pre">*encoder,</span> <span class="pre">enum</span> <span class="pre">ArrowIpcCompressionType</span> <span class="pre">compression_type,</span> <span class="pre">int</span> <span class="pre">compression_level,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
+<dd><p>Compress the bodies of subsequently encoded messages with a built-in codec. </p>
+<p>Installs an <a class="reference internal" href="#group__nanoarrow__ipc_1gac65aabe05ccb72cc846613c7e921e644"><span class="std std-ref">ArrowIpcSerialCompressor()</span></a> configured with compression_type and compression_level, replacing any compressor previously set with this function or with <a class="reference internal" href="#group__nanoarrow__ipc_1gadc56c656e9a896352db86b8a82b3eea2"><span class="std std-ref">ArrowIpcEncoderSetCompressor()</span></a>. NANOARROW_IPC_COMPRESSION_TYPE_NONE removes the compressor. The setting persists until it is changed. Schema messages encoded while a compressor is set declare the COMPRESSED_BODY feature, so compression should be set before the schema is encoded. File footers also declare this feature if compression was declared or used since the most recent Schema message, even if the compressor has since been removed.</p>
+<p>The body buffers of every RecordBatch or DictionaryBatch encoded while a compressor is set are compressed as described by the Arrow IPC format: each non-empty buffer is written as its uncompressed length (a little-endian int64) followed by the compressed bytes. Buffers that do not shrink when compressed are written uncompressed with a length prefix of -1, and empty buffers are written as-is.</p>
+<p>compression_level is passed to the codec unchanged; see <a class="reference internal" href="#group__nanoarrow__ipc_1gad314b87b13d74a62085aa517154c20ac"><span class="std std-ref">ArrowIpcCompressFunction</span></a> for its interpretation and use NANOARROW_IPC_COMPRESSION_LEVEL_DEFAULT for the codec’s default level.</p>
+<p>Returns EINVAL for an unknown compression type or a compression_level outside the range reported by <a class="reference internal" href="#group__nanoarrow__ipc_1gaa10eebc627e9789d3ec6d31c5f439100"><span class="std std-ref">ArrowIpcGetCompressionLevelRange()</span></a>, and ENOTSUP if the compression type is not supported by this build of nanoarrow (i.e., nanoarrow was not built with NANOARROW_IPC_WITH_LZ4 or NANOARROW_IPC_WITH_ZSTD). </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1gadc56c656e9a896352db86b8a82b3eea2"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcEncoderSetCompressor</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcEncoder</span> <span class="pre">*encoder,</span> <span class="pre">struct</span> <span class="pre">ArrowIpcCompressor</span> <span class="pre">*compressor)</span></span></dt>
+<dd><p>Compress the bodies of subsequently encoded messages with a custom compressor. </p>
+<p>The encoder takes ownership of compressor and replaces any compressor previously set. The compressor’s compression_type member selects the codec (any level is part of the compressor’s own configuration, like the one given to <a class="reference internal" href="#group__nanoarrow__ipc_1gac65aabe05ccb72cc846613c7e921e644"><span class="std std-ref">ArrowIpcSerialCompressor()</span></a>), and its support is not checked until a message is encoded. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1gac4924087a4723e2f2fac28ed99c67f0b"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">void</span> <span class="pre">ArrowIpcEncoderSetDictionaryReplacement</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcEncoder</span> <span class="pre">*encoder,</span> <span class="pre">char</span> <span class="pre">enabled)</span></span></dt>
+<dd><p>Declare dictionary replacement support in subsequently encoded schemas. </p>
+<p>Enable this before encoding the schema of a stream that may contain more than one non-delta DictionaryBatch with the same dictionary ID. The DICTIONARY_REPLACEMENT feature is only written if the schema contains at least one dictionary-encoded field. This option is disabled by default. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
 <span class="target" id="group__nanoarrow__ipc_1gabd2af9c33984ccc5b349b5247ef4655f"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcEncoderEncodeSchema</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcEncoder</span> <span class="pre">*encoder,</span> <span class="pre">const</span> <span class="pre">struct</span> <span class="pre">ArrowSchema</span> <span class="pre">*schema,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
 <dd><p>Encode an <a class="reference internal" href="c.html#struct_arrow_schema"><span class="std std-ref">ArrowSchema</span></a>. </p>
 <p>Returns ENOMEM if allocation fails, NANOARROW_OK otherwise. </p>
@@ -881,6 +1052,14 @@
 <dd><p>Encode a struct typed ArrayView to a flatbuffer RecordBatch, embedded in a Message. </p>
 <p>Body buffers are concatenated into a contiguous, padded body_buffer.</p>
 <p>Returns ENOMEM if allocation fails, NANOARROW_OK otherwise. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1gaead4027cadb01eab3467726abd8e0688"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcEncoderEncodeSimpleDictionaryBatch</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcEncoder</span> <span class="pre">*encoder,</span> <span class="pre">int64_t</span> <span class="pre">dictionary_id,</span> <span class="pre">char</span> <span class="pre">is_delta,</span> <span class="pre">const</span> <span class="pre">struct</span> <span class="pre">ArrowArrayView</span> <span class="pre">*values_view,</span> <span class="pre">struct</span> <span class="pre">ArrowBuffer</span> <span class="pre">*body_buffer,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
+<dd><p>Encode an ArrayView as a DictionaryBatch flatbuffer, embedded in a Message. </p>
+<p>dictionary_id must match the id assigned to the dictionary-encoded field in the schema. is_delta selects DictionaryBatch.isDelta. values_view must not itself be dictionary-encoded. Body buffers are concatenated into a contiguous, padded body_buffer.</p>
+<p>Returns ENOMEM if allocation fails, EINVAL if values_view is dictionary-encoded, NANOARROW_OK otherwise. </p>
 </dd></dl>
 
 <dl class="cpp function">
@@ -924,6 +1103,21 @@
 
 <dl class="cpp function">
 <dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1ga559905be44886c882d50db58dcbcaee9"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcWriterSetCompression</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcWriter</span> <span class="pre">*writer,</span> <span class="pre">enum</span> <span class="pre">ArrowIpcCompressionType</span> <span class="pre">compression_type,</span> <span class="pre">int</span> <span class="pre">compression_level,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
+<dd><p>Compress the bodies of subsequently written batches with a built-in codec. </p>
+<p>See <a class="reference internal" href="#group__nanoarrow__ipc_1ga5cdd97b8957f58f661f7a35f77e26035"><span class="std std-ref">ArrowIpcEncoderSetCompression()</span></a>. Compression applies to record batches and dictionary batches written after this call (in both stream and file mode) and may be changed between batches. Set it before writing the schema so that the Schema message declares the COMPRESSED_BODY feature (a file footer declares it whenever compression was declared or used). Use NANOARROW_IPC_COMPRESSION_LEVEL_DEFAULT for the codec’s default level.</p>
+<p>Returns EINVAL for an unknown compression type or an out-of-range compression_level, and ENOTSUP if the compression type is not supported by this build of nanoarrow. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1ga8c632315be92085c25fa172c906b3b0c"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcWriterSetMessageMetadata</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcWriter</span> <span class="pre">*writer,</span> <span class="pre">struct</span> <span class="pre">ArrowBuffer</span> <span class="pre">*metadata,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
+<dd><p>Set the custom metadata of the next RecordBatch message. </p>
+<p>The metadata (Message::custom_metadata, in the representation built by <a class="reference internal" href="c.html#group__nanoarrow-metadata_1gaa5ec9643870d9fc0e55ef78c3a374ec3"><span class="std std-ref">ArrowMetadataBuilderInit()</span></a>/ArrowMetadataBuilderAppend()) is held by the writer and attached to the next RecordBatch message written by <a class="reference internal" href="#group__nanoarrow__ipc_1gaaa9f34e65fbf081a13f9d4cac0eadeae"><span class="std std-ref">ArrowIpcWriterWriteArrayView()</span></a> or <a class="reference internal" href="#group__nanoarrow__ipc_1ga64d014567e9db57a7ccdb6f423082087"><span class="std std-ref">ArrowIpcWriterWriteArrayStream()</span></a>. It is not attached to any DictionaryBatch message written before that RecordBatch, so it can be set ahead of a call that writes dictionaries and a batch together. The writer takes ownership of metadata (it is moved and left empty); pass NULL to clear metadata that has been set but not yet written. If a write returns an error, metadata that was set may still be held for a later RecordBatch; pass NULL to clear it if that matters. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
 <span class="target" id="group__nanoarrow__ipc_1gae1471a4c8ec68569bffb14cd6216c971"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcWriterWriteSchema</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcWriter</span> <span class="pre">*writer,</span> <span class="pre">const</span> <span class="pre">struct</span> <span class="pre">ArrowSchema</span> <span class="pre">*in,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
 <dd><p>Write a schema to the output byte stream. </p>
 <p>Errors are propagated from the underlying encoder and output byte stream. </p>
@@ -939,8 +1133,26 @@
 
 <dl class="cpp function">
 <dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1gaf8837005f77a2d365ff3d0154e4816ba"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcWriterWriteArrayViewWithDictionaries</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcWriter</span> <span class="pre">*writer,</span> <span class="pre">const</span> <span class="pre">struct</span> <span class="pre">ArrowArrayView</span> <span class="pre">*in,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
+<dd><p>Write an array view and the dictionaries it references. </p>
+<p>Writes a DictionaryBatch message for each dictionary-encoded field of in, followed by the RecordBatch itself, as <a class="reference internal" href="#group__nanoarrow__ipc_1ga64d014567e9db57a7ccdb6f423082087"><span class="std std-ref">ArrowIpcWriterWriteArrayStream()</span></a> does for each array of a stream. This lets a caller that produces batches one at a time (rather than from an <a class="reference internal" href="c.html#struct_arrow_array_stream"><span class="std std-ref">ArrowArrayStream</span></a>) write dictionary-encoded data. Dictionary IDs are assigned in the same order as when the schema was written, and nested dictionaries are written before the dictionaries that refer to them.</p>
+<p>Because in is borrowed, its dictionaries are not compared with those of earlier batches (as <a class="reference internal" href="#group__nanoarrow__ipc_1ga64d014567e9db57a7ccdb6f423082087"><span class="std std-ref">ArrowIpcWriterWriteArrayStream()</span></a> does to skip unchanged ones): each dictionary is written in full before every RecordBatch, replacing the previous one. In file mode, where a dictionary ID may only be written once, this means only one batch with dictionaries can be written this way. in must not be NULL; use <a class="reference internal" href="#group__nanoarrow__ipc_1gaaa9f34e65fbf081a13f9d4cac0eadeae"><span class="std std-ref">ArrowIpcWriterWriteArrayView()</span></a> to write EOS.</p>
+<p>Errors are propagated from the underlying encoder and output byte stream. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
+<span class="target" id="group__nanoarrow__ipc_1gac56261b7cc2a81071b857895d64ba4ae"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcWriterWriteDictionaryBatch</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcWriter</span> <span class="pre">*writer,</span> <span class="pre">int64_t</span> <span class="pre">dictionary_id,</span> <span class="pre">char</span> <span class="pre">is_delta,</span> <span class="pre">const</span> <span class="pre">struct</span> <span class="pre">ArrowArrayView</span> <span class="pre">*values_view,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
+<dd><p>Write a DictionaryBatch message to the output byte stream. </p>
+<p>dictionary_id must match the id assigned to the dictionary-encoded field in the schema. is_delta selects DictionaryBatch.isDelta. values_view must not itself be dictionary-encoded. The writer does not check that a schema was already written. values_view is always written: the writer only sees a borrowed view and cannot check whether it is identical to a dictionary that was already written. When writing a file, returns ENOTSUP for a delta or for a dictionary_id that was already written (IPC files do not support dictionary replacement).</p>
+<p>Errors are propagated from the underlying encoder and output byte stream. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp">
 <span class="target" id="group__nanoarrow__ipc_1ga64d014567e9db57a7ccdb6f423082087"></span><span class="sig-name descname"><span class="pre">NANOARROW_DLL</span> <span class="pre">ArrowErrorCode</span> <span class="pre">ArrowIpcWriterWriteArrayStream</span> <span class="pre">(struct</span> <span class="pre">ArrowIpcWriter</span> <span class="pre">*writer,</span> <span class="pre">struct</span> <span class="pre">ArrowArrayStream</span> <span class="pre">*in,</span> <span class="pre">struct</span> <span class="pre">ArrowError</span> <span class="pre">*error)</span></span></dt>
 <dd><p>Write an entire stream (including EOS) to the output byte stream. </p>
+<p>Dictionaries are written before the first array that references them. For subsequent arrays, a dictionary is written again (as a replacement) unless it has the same length, offset, and null count and points to the same buffers as the corresponding dictionary of the previous array (e.g., because the producer shares one dictionary among all arrays of the stream). The variadic buffer sizes of a BinaryView or StringView array are not compared, since producers may generate them on each export. To ensure that buffer addresses are not reused for different values, the previous array is kept alive until the next array is written. Buffers must not be modified while they are referenced by an exported array. When writing a file, a changed dictionary returns ENOTSUP.</p>
 <p>Errors are propagated from the underlying encoder, array stream, and output byte stream. </p>
 </dd></dl>
 
@@ -1065,6 +1277,52 @@
 <dl class="cpp var">
 <dt class="sig sig-object cpp" id="_CPPv4N20ArrowIpcDecompressor12private_dataE">
 <span id="_CPPv3N20ArrowIpcDecompressor12private_dataE"></span><span id="_CPPv2N20ArrowIpcDecompressor12private_dataE"></span><span id="ArrowIpcDecompressor::private_data__voidP"></span><span class="target" id="struct_arrow_ipc_decompressor_1a5fcd3442cdede3710ebed7a4e512019b"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">private_data</span></span></span><a class="headerlink" href="#_CPPv4N20ArrowIpcDecompressor12private_dataE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Implementation-specific opaque data. </p>
+</dd></dl>
+
+</div>
+</dd></dl>
+
+<dl class="cpp struct">
+<dt class="sig sig-object cpp" id="_CPPv418ArrowIpcCompressor">
+<span id="_CPPv318ArrowIpcCompressor"></span><span id="_CPPv218ArrowIpcCompressor"></span><span id="ArrowIpcCompressor"></span><span class="target" id="struct_arrow_ipc_compressor"></span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">ArrowIpcCompressor</span></span></span><a class="headerlink" href="#_CPPv418ArrowIpcCompressor" title="Link to this definition">#</a><br /></dt>
+<dd><div class="docutils container">
+<em>#include &lt;nanoarrow_ipc.h&gt;</em></div>
+<p>A user-extensible compressor. </p>
+<p>The <a class="reference internal" href="#struct_arrow_ipc_compressor"><span class="std std-ref">ArrowIpcCompressor</span></a> is the underlying object that enables buffer compression in the <a class="reference internal" href="#struct_arrow_ipc_encoder"><span class="std std-ref">ArrowIpcEncoder</span></a>. Its structure allows it to be backed by a multithreaded implementation; however, this is not required and the default implementation does not implement this. The encoder queues every buffer of a message with <a class="reference internal" href="#struct_arrow_ipc_compressor_1aa881126b5587a4092dbd21f36449c052"><span class="std std-ref">compress_add()</span></a> and then calls <a class="reference internal" href="#struct_arrow_ipc_compressor_1a89db3c1d4cbb7e9c58382231b4757e4b"><span class="std std-ref">compress_wait()</span></a> before it assembles the message body. </p>
+<div class="breathe-sectiondef docutils container">
+<p class="breathe-sectiondef-title rubric" id="breathe-section-title-public-members">Public Members</p>
+<dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4N18ArrowIpcCompressor16compression_typeE">
+<span id="_CPPv3N18ArrowIpcCompressor16compression_typeE"></span><span id="_CPPv2N18ArrowIpcCompressor16compression_typeE"></span><span id="ArrowIpcCompressor::compression_type__ArrowIpcCompressionType"></span><span class="target" id="struct_arrow_ipc_compressor_1a1d0ca4b9af685180e826bef5a2814506"></span><span class="k"><span class="pre">enum</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv423ArrowIpcCompressionType" title="ArrowIpcCompressionType"><span class="n"><span class="pre">ArrowIpcCompressionType</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">compression_type</span></span></span><a class="headerlink" href="#_CPPv4N18ArrowIpcCompressor16compression_typeE" title="Link to this definition">#</a><br /></dt>
+<dd><p>The codec this compressor applies. </p>
+<p>The encoder declares this codec in the messages it encodes, so implementations must compress with it. NANOARROW_IPC_COMPRESSION_TYPE_NONE disables compression. Any other parameters (e.g., a compression level) are part of the implementation. </p>
+</dd></dl>
+
+<dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4N18ArrowIpcCompressor12compress_addE">
+<span id="_CPPv3N18ArrowIpcCompressor12compress_addE"></span><span id="_CPPv2N18ArrowIpcCompressor12compress_addE"></span><span class="target" id="struct_arrow_ipc_compressor_1aa881126b5587a4092dbd21f36449c052"></span><a class="reference internal" href="c.html#_CPPv414ArrowErrorCode" title="ArrowErrorCode"><span class="n"><span class="pre">ArrowErrorCode</span></span></a><span class="w"> </span><span class="p"><span class="pre">(</span></span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">compress_add</span></span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">(</span></span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv418ArrowIpcCompressor" title="ArrowIpcCompressor"><span class="n"><span class="pre">ArrowIpcCompressor</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">compressor</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv415ArrowBufferView" title="ArrowBufferView"><span class="n"><span class="pre">ArrowBufferView</span></span></a><span class="w"> </span><span class="n"><span class="pre">src</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv411ArrowBuffer" title="ArrowBuffer"><span class="n"><span class="pre">ArrowBuffer</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">dst</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv410ArrowError" title="ArrowError"><span class="n"><span class="pre">ArrowError</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">error</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#_CPPv4N18ArrowIpcCompressor12compress_addE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Queue a buffer for compression. </p>
+<p>Compresses src using compression_type and appends the compressed bytes to dst, preserving any content already in dst. The caller must keep src and dst valid and must not access them until the queued work has completed or been cancelled. The content of dst is only valid after <a class="reference internal" href="#struct_arrow_ipc_compressor_1a89db3c1d4cbb7e9c58382231b4757e4b"><span class="std std-ref">compress_wait()</span></a> returns NANOARROW_OK. </p>
+</dd></dl>
+
+<dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4N18ArrowIpcCompressor13compress_waitE">
+<span id="_CPPv3N18ArrowIpcCompressor13compress_waitE"></span><span id="_CPPv2N18ArrowIpcCompressor13compress_waitE"></span><span class="target" id="struct_arrow_ipc_compressor_1a89db3c1d4cbb7e9c58382231b4757e4b"></span><a class="reference internal" href="c.html#_CPPv414ArrowErrorCode" title="ArrowErrorCode"><span class="n"><span class="pre">ArrowErrorCode</span></span></a><span class="w"> </span><span class="p"><span class="pre">(</span></span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">compress_wait</span></span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">(</span></span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv418ArrowIpcCompressor" title="ArrowIpcCompressor"><span class="n"><span class="pre">ArrowIpcCompressor</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">compressor</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">int64_t</span></span><span class="w"> </span><span class="n"><span class="pre">timeout_ms</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv410ArrowError" title="ArrowError"><span class="n"><span class="pre">ArrowError</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">error</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#_CPPv4N18ArrowIpcCompressor13compress_waitE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Wait for any unfinished calls to compress_add to complete. </p>
+<p>Returns NANOARROW_OK if all pending calls completed successfully. Returns ETIMEDOUT if not all remaining calls completed within timeout_ms. A negative timeout waits indefinitely and must complete or cancel all queued work before returning, including when returning an error. </p>
+</dd></dl>
+
+<dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4N18ArrowIpcCompressor7releaseE">
+<span id="_CPPv3N18ArrowIpcCompressor7releaseE"></span><span id="_CPPv2N18ArrowIpcCompressor7releaseE"></span><span class="target" id="struct_arrow_ipc_compressor_1ac037c229da7d04f7032811e8728d9e77"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="p"><span class="pre">(</span></span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">release</span></span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">(</span></span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv418ArrowIpcCompressor" title="ArrowIpcCompressor"><span class="n"><span class="pre">ArrowIpcCompressor</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">compressor</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#_CPPv4N18ArrowIpcCompressor7releaseE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Release the compressor and any resources it may be holding. </p>
+<p>Implementations must wait for or cancel any queued work before returning. Release callback implementations must set the release member to NULL. Callers must check that the release callback is not NULL before calling <a class="reference internal" href="#struct_arrow_ipc_compressor_1aa881126b5587a4092dbd21f36449c052"><span class="std std-ref">compress_add()</span></a>, <a class="reference internal" href="#struct_arrow_ipc_compressor_1a89db3c1d4cbb7e9c58382231b4757e4b"><span class="std std-ref">compress_wait()</span></a>, or <a class="reference internal" href="#struct_arrow_ipc_compressor_1ac037c229da7d04f7032811e8728d9e77"><span class="std std-ref">release()</span></a>. </p>
+</dd></dl>
+
+<dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4N18ArrowIpcCompressor12private_dataE">
+<span id="_CPPv3N18ArrowIpcCompressor12private_dataE"></span><span id="_CPPv2N18ArrowIpcCompressor12private_dataE"></span><span id="ArrowIpcCompressor::private_data__voidP"></span><span class="target" id="struct_arrow_ipc_compressor_1a6d4b8553a0058ce04f17ebbc4a48921b"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">private_data</span></span></span><a class="headerlink" href="#_CPPv4N18ArrowIpcCompressor12private_dataE" title="Link to this definition">#</a><br /></dt>
 <dd><p>Implementation-specific opaque data. </p>
 </dd></dl>
 
@@ -1201,6 +1459,13 @@
 <p>Sharing buffers is a good choice when (1) using memory-mapped IO (since unreferenced portions of the file are often not loaded into memory) or (2) if all data from all columns are about to be referenced anyway. When loading a single field there is probably no advantage to using shared buffers. Defaults to the value of ArrowSharedBufferIsThreadSafe(). </p>
 </dd></dl>
 
+<dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4N32ArrowIpcArrayStreamReaderOptions16validation_levelE">
+<span id="_CPPv3N32ArrowIpcArrayStreamReaderOptions16validation_levelE"></span><span id="_CPPv2N32ArrowIpcArrayStreamReaderOptions16validation_levelE"></span><span id="ArrowIpcArrayStreamReaderOptions::validation_level__ArrowValidationLevel"></span><span class="target" id="struct_arrow_ipc_array_stream_reader_options_1a958ef28b9e7e4b6e28228be24748fbfe"></span><span class="k"><span class="pre">enum</span></span><span class="w"> </span><a class="reference internal" href="c.html#_CPPv420ArrowValidationLevel" title="ArrowValidationLevel"><span class="n"><span class="pre">ArrowValidationLevel</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">validation_level</span></span></span><a class="headerlink" href="#_CPPv4N32ArrowIpcArrayStreamReaderOptions16validation_levelE" title="Link to this definition">#</a><br /></dt>
+<dd><p>The level of validation to apply to each decoded array. </p>
+<p>Defaults to NANOARROW_VALIDATION_LEVEL_FULL, which is appropriate for untrusted input. Use a lower level (e.g., NANOARROW_VALIDATION_LEVEL_DEFAULT) to skip checks that are O(n) in the length of the decoded buffers when the input comes from a trusted producer. </p>
+</dd></dl>
+
 </div>
 </dd></dl>
 
@@ -1319,6 +1584,12 @@
 </dd></dl>
 
 <dl class="cpp type">
+<dt class="sig sig-object cpp" id="_CPPv416UniqueCompressor">
+<span id="_CPPv316UniqueCompressor"></span><span id="_CPPv216UniqueCompressor"></span><span class="target" id="group__nanoarrow__ipc__hpp-unique_1ga2595703ea5edb7833bbd63f0e5630b81"></span><span class="k"><span class="pre">using</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">UniqueCompressor</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="n"><span class="pre">internal</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">Unique</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv418ArrowIpcCompressor" title="ArrowIpcCompressor"><span class="n"><span class="pre">ArrowIpcCompressor</span></span></a><span class="p"><span class="pre">&gt;</span></span><a class="headerlink" href="#_CPPv416UniqueCompressor" title="Link to this definition">#</a><br /></dt>
+<dd><p>Class wrapping a unique struct <a class="reference internal" href="#struct_arrow_ipc_compressor"><span class="std std-ref">ArrowIpcCompressor</span></a>. </p>
+</dd></dl>
+
+<dl class="cpp type">
 <dt class="sig sig-object cpp" id="_CPPv417UniqueInputStream">
 <span id="_CPPv317UniqueInputStream"></span><span id="_CPPv217UniqueInputStream"></span><span class="target" id="group__nanoarrow__ipc__hpp-unique_1gadfb0e1df846a2dde87ab3122f50a8bbf"></span><span class="k"><span class="pre">using</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">UniqueInputStream</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="n"><span class="pre">internal</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">Unique</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv419ArrowIpcInputStream" title="ArrowIpcInputStream"><span class="n"><span class="pre">ArrowIpcInputStream</span></span></a><span class="p"><span class="pre">&gt;</span></span><a class="headerlink" href="#_CPPv417UniqueInputStream" title="Link to this definition">#</a><br /></dt>
 <dd><p>Class wrapping a unique struct <a class="reference internal" href="#struct_arrow_ipc_input_stream"><span class="std std-ref">ArrowIpcInputStream</span></a>. </p>
@@ -1377,7 +1648,7 @@
             
             
               
-                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
                 <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
 
 
@@ -1392,7 +1663,10 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#c-api">C API</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#c.NANOARROW_IPC_FEATURE_DICTIONARY_REPLACEMENT"><code class="docutils literal notranslate"><span class="pre">NANOARROW_IPC_FEATURE_DICTIONARY_REPLACEMENT</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#c.NANOARROW_IPC_FEATURE_COMPRESSED_BODY"><code class="docutils literal notranslate"><span class="pre">NANOARROW_IPC_FEATURE_COMPRESSED_BODY</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#c.NANOARROW_IPC_COMPRESSION_LEVEL_DEFAULT"><code class="docutils literal notranslate"><span class="pre">NANOARROW_IPC_COMPRESSION_LEVEL_DEFAULT</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv426ArrowIpcDecompressFunction"><code class="docutils literal notranslate"><span class="pre">ArrowIpcDecompressFunction</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv424ArrowIpcCompressFunction"><code class="docutils literal notranslate"><span class="pre">ArrowIpcCompressFunction</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv436ArrowIpcMessageMetadataVisitFunction"><code class="docutils literal notranslate"><span class="pre">ArrowIpcMessageMetadataVisitFunction</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv423ArrowIpcMetadataVersion"><code class="docutils literal notranslate"><span class="pre">ArrowIpcMetadataVersion</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N23ArrowIpcMetadataVersion33NANOARROW_IPC_METADATA_VERSION_V1E"><code class="docutils literal notranslate"><span class="pre">NANOARROW_IPC_METADATA_VERSION_V1</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N23ArrowIpcMetadataVersion33NANOARROW_IPC_METADATA_VERSION_V2E"><code class="docutils literal notranslate"><span class="pre">NANOARROW_IPC_METADATA_VERSION_V2</span></code></a></li>
@@ -1449,6 +1723,14 @@
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N20ArrowIpcDecompressor12private_dataE"><code class="docutils literal notranslate"><span class="pre">private_data</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv418ArrowIpcCompressor"><code class="docutils literal notranslate"><span class="pre">ArrowIpcCompressor</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N18ArrowIpcCompressor16compression_typeE"><code class="docutils literal notranslate"><span class="pre">compression_type</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N18ArrowIpcCompressor12compress_addE"><code class="docutils literal notranslate"><span class="pre">compress_add</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N18ArrowIpcCompressor13compress_waitE"><code class="docutils literal notranslate"><span class="pre">compress_wait</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N18ArrowIpcCompressor7releaseE"><code class="docutils literal notranslate"><span class="pre">release</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N18ArrowIpcCompressor12private_dataE"><code class="docutils literal notranslate"><span class="pre">private_data</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv415ArrowIpcDecoder"><code class="docutils literal notranslate"><span class="pre">ArrowIpcDecoder</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N15ArrowIpcDecoder12message_typeE"><code class="docutils literal notranslate"><span class="pre">message_type</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N15ArrowIpcDecoder16metadata_versionE"><code class="docutils literal notranslate"><span class="pre">metadata_version</span></code></a></li>
@@ -1471,6 +1753,7 @@
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv432ArrowIpcArrayStreamReaderOptions"><code class="docutils literal notranslate"><span class="pre">ArrowIpcArrayStreamReaderOptions</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N32ArrowIpcArrayStreamReaderOptions11field_indexE"><code class="docutils literal notranslate"><span class="pre">field_index</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N32ArrowIpcArrayStreamReaderOptions18use_shared_buffersE"><code class="docutils literal notranslate"><span class="pre">use_shared_buffers</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N32ArrowIpcArrayStreamReaderOptions16validation_levelE"><code class="docutils literal notranslate"><span class="pre">validation_level</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv415ArrowIpcEncoder"><code class="docutils literal notranslate"><span class="pre">ArrowIpcEncoder</span></code></a><ul class="nav section-nav flex-column">
@@ -1496,6 +1779,7 @@
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv418UniqueDictionaries"><code class="docutils literal notranslate"><span class="pre">UniqueDictionaries</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv413UniqueEncoder"><code class="docutils literal notranslate"><span class="pre">UniqueEncoder</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv418UniqueDecompressor"><code class="docutils literal notranslate"><span class="pre">UniqueDecompressor</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv416UniqueCompressor"><code class="docutils literal notranslate"><span class="pre">UniqueCompressor</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv417UniqueInputStream"><code class="docutils literal notranslate"><span class="pre">UniqueInputStream</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv418UniqueOutputStream"><code class="docutils literal notranslate"><span class="pre">UniqueOutputStream</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv412UniqueWriter"><code class="docutils literal notranslate"><span class="pre">UniqueWriter</span></code></a></li>
@@ -1542,8 +1826,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1563,8 +1847,7 @@
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
-    <br/>
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
   </p>
 </div>
       
@@ -1577,7 +1860,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.20.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
 </p></div>
       
     </div>

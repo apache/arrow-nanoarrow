@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>nanoarrow for Python &#8212; nanoarrow 0.10.0</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'getting-started/python';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://arrow.apache.org/nanoarrow/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.10.0';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            false;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="nanoarrow" href="r.html" />
+    <link rel="prev" title="Getting started with nanoarrow in C/C++" href="cpp.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">nanoarrow 0.10.0</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="index.html">
+    Getting Started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../roadmap.html">
+    Roadmap
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../reference/index.html">
+    API Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/apache/arrow-nanoarrow" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="index.html">
+    Getting Started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../roadmap.html">
+    Roadmap
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../reference/index.html">
+    API Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/apache/arrow-nanoarrow" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="cpp.html">C/C++</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Python</a></li>
+<li class="toctree-l1"><a class="reference internal" href="r.html">R</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">Getting Started</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">nanoarrow for Python</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <!---
+  Licensed to the Apache Software Foundation (ASF) under one
+  or more contributor license agreements.  See the NOTICE file
+  distributed with this work for additional information
+  regarding copyright ownership.  The ASF licenses this file
+  to you under the Apache License, Version 2.0 (the
+  "License"); you may not use this file except in compliance
+  with the License.  You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing,
+  software distributed under the License is distributed on an
+  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  KIND, either express or implied.  See the License for the
+  specific language governing permissions and limitations
+  under the License.
+--><!-- Render with jupyter nbconvert --to markdown README.ipynb --><section id="nanoarrow-for-python">
+<h1>nanoarrow for Python<a class="headerlink" href="#nanoarrow-for-python" title="Link to this heading">#</a></h1>
+<p>The nanoarrow Python package provides bindings to the nanoarrow C
+library. Like the nanoarrow C library, it provides tools to facilitate
+the use of the <a class="reference external" href="https://arrow.apache.org/docs/format/CDataInterface.html">Arrow C
+Data</a> and
+<a class="reference external" href="https://arrow.apache.org/docs/format/CStreamInterface.html">Arrow C
+Stream</a>
+interfaces.</p>
+<section id="installation">
+<h2>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h2>
+<p>The nanoarrow Python bindings are available from
+<a class="reference external" href="https://pypi.org/">PyPI</a> and
+<a class="reference external" href="https://conda-forge.org/">conda-forge</a>:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>nanoarrow
+conda<span class="w"> </span>install<span class="w"> </span>nanoarrow<span class="w"> </span>-c<span class="w"> </span>conda-forge
+</pre></div>
+</div>
+<p>Development versions (based on the <code class="docutils literal notranslate"><span class="pre">main</span></code> branch) are also available:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>--extra-index-url<span class="w"> </span>https://pypi.fury.io/arrow-nightlies/<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--prefer-binary<span class="w"> </span>--pre<span class="w"> </span>nanoarrow
+</pre></div>
+</div>
+<p>If you can import the namespace, you’re good to go!</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">nanoarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">na</span>
+</pre></div>
+</div>
+</section>
+<section id="data-types-arrays-and-array-streams">
+<h2>Data types, arrays, and array streams<a class="headerlink" href="#data-types-arrays-and-array-streams" title="Link to this heading">#</a></h2>
+<p>The Arrow C Data and Arrow C Stream interfaces are comprised of three
+structures: the <code class="docutils literal notranslate"><span class="pre">ArrowSchema</span></code> which represents a data type of an
+array, the <code class="docutils literal notranslate"><span class="pre">ArrowArray</span></code> which represents the values of an array, and
+an <code class="docutils literal notranslate"><span class="pre">ArrowArrayStream</span></code>, which represents zero or more <code class="docutils literal notranslate"><span class="pre">ArrowArray</span></code>s
+with a common <code class="docutils literal notranslate"><span class="pre">ArrowSchema</span></code>. These concepts map to the
+<code class="docutils literal notranslate"><span class="pre">nanoarrow.Schema</span></code>, <code class="docutils literal notranslate"><span class="pre">nanoarrow.Array</span></code>, and <code class="docutils literal notranslate"><span class="pre">nanoarrow.ArrayStream</span></code>
+in the Python package.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">na</span><span class="o">.</span><span class="n">int32</span><span class="p">()</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">&lt;</span><span class="n">Schema</span><span class="o">&gt;</span> <span class="n">int32</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">na</span><span class="o">.</span><span class="n">Array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="n">na</span><span class="o">.</span><span class="n">int32</span><span class="p">())</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">Array</span><span class="o">&lt;</span><span class="n">int32</span><span class="o">&gt;</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+<span class="mi">1</span>
+<span class="mi">2</span>
+<span class="mi">3</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">nanoarrow.Array</span></code> can accommodate arrays with any number of
+chunks, reflecting the reality that many array containers (e.g.,
+<code class="docutils literal notranslate"><span class="pre">pyarrow.ChunkedArray</span></code>, <code class="docutils literal notranslate"><span class="pre">polars.Series</span></code>) support this.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">chunked</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">Array</span><span class="o">.</span><span class="n">from_chunks</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">]],</span> <span class="n">na</span><span class="o">.</span><span class="n">int32</span><span class="p">())</span>
+<span class="n">chunked</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">Array</span><span class="o">&lt;</span><span class="n">int32</span><span class="o">&gt;</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span>
+<span class="mi">1</span>
+<span class="mi">2</span>
+<span class="mi">3</span>
+<span class="mi">4</span>
+<span class="mi">5</span>
+<span class="mi">6</span>
+</pre></div>
+</div>
+<p>Whereas chunks of an <code class="docutils literal notranslate"><span class="pre">Array</span></code> are always fully materialized when the
+object is constructed, the chunks of an <code class="docutils literal notranslate"><span class="pre">ArrayStream</span></code> have not
+necessarily been resolved yet.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">stream</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">ArrayStream</span><span class="p">(</span><span class="n">chunked</span><span class="p">)</span>
+<span class="n">stream</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">ArrayStream</span><span class="o">&lt;</span><span class="n">int32</span><span class="o">&gt;</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">stream</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">stream</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">Array</span><span class="o">&lt;</span><span class="n">int32</span><span class="o">&gt;</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+<span class="mi">1</span>
+<span class="mi">2</span>
+<span class="mi">3</span>
+<span class="n">nanoarrow</span><span class="o">.</span><span class="n">Array</span><span class="o">&lt;</span><span class="n">int32</span><span class="o">&gt;</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+<span class="mi">4</span>
+<span class="mi">5</span>
+<span class="mi">6</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">nanoarrow.ArrayStream</span></code> also provides an interface to nanoarrow’s
+<a class="reference external" href="https://arrow.apache.org/docs/format/Columnar.html#serialization-and-interprocess-communication-ipc">Arrow
+IPC</a>
+reader:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">url</span> <span class="o">=</span> <span class="s2">"https://github.com/apache/arrow-experiments/raw/main/data/arrow-commits/arrow-commits.arrows"</span>
+<span class="n">na</span><span class="o">.</span><span class="n">ArrayStream</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">ArrayStream</span><span class="o">&lt;</span><span class="n">non</span><span class="o">-</span><span class="n">nullable</span> <span class="n">struct</span><span class="o">&lt;</span><span class="n">commit</span><span class="p">:</span> <span class="n">string</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="n">timestamp</span><span class="p">(</span><span class="s1">'us'</span><span class="p">,</span> <span class="s1">'UTC'</span><span class="p">),</span> <span class="n">files</span><span class="p">:</span> <span class="n">int3</span><span class="o">...&gt;</span>
+</pre></div>
+</div>
+<p>These objects implement the <a class="reference external" href="https://arrow.apache.org/docs/format/CDataInterface/PyCapsuleInterface.html">Arrow PyCapsule
+interface</a>
+for both producing and consuming and are interchangeable with
+<code class="docutils literal notranslate"><span class="pre">pyarrow</span></code> objects in many cases:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
+
+<span class="n">pa</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="n">na</span><span class="o">.</span><span class="n">int32</span><span class="p">())</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">pyarrow</span><span class="o">.</span><span class="n">Field</span><span class="o">&lt;</span><span class="p">:</span> <span class="n">int32</span><span class="o">&gt;</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pa</span><span class="o">.</span><span class="n">chunked_array</span><span class="p">(</span><span class="n">chunked</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">&lt;</span><span class="n">pyarrow</span><span class="o">.</span><span class="n">lib</span><span class="o">.</span><span class="n">ChunkedArray</span> <span class="nb">object</span> <span class="n">at</span> <span class="mh">0x12a49a250</span><span class="o">&gt;</span>
+<span class="p">[</span>
+  <span class="p">[</span>
+    <span class="mi">1</span><span class="p">,</span>
+    <span class="mi">2</span><span class="p">,</span>
+    <span class="mi">3</span>
+  <span class="p">],</span>
+  <span class="p">[</span>
+    <span class="mi">4</span><span class="p">,</span>
+    <span class="mi">5</span><span class="p">,</span>
+    <span class="mi">6</span>
+  <span class="p">]</span>
+<span class="p">]</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pa</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">chunked</span><span class="o">.</span><span class="n">chunk</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">&lt;</span><span class="n">pyarrow</span><span class="o">.</span><span class="n">lib</span><span class="o">.</span><span class="n">Int32Array</span> <span class="nb">object</span> <span class="n">at</span> <span class="mh">0x11b552500</span><span class="o">&gt;</span>
+<span class="p">[</span>
+  <span class="mi">4</span><span class="p">,</span>
+  <span class="mi">5</span><span class="p">,</span>
+  <span class="mi">6</span>
+<span class="p">]</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">na</span><span class="o">.</span><span class="n">Array</span><span class="p">(</span><span class="n">pa</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">10</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">12</span><span class="p">]))</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">Array</span><span class="o">&lt;</span><span class="n">int64</span><span class="o">&gt;</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+<span class="mi">10</span>
+<span class="mi">11</span>
+<span class="mi">12</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">na</span><span class="o">.</span><span class="n">Schema</span><span class="p">(</span><span class="n">pa</span><span class="o">.</span><span class="n">string</span><span class="p">())</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">&lt;</span><span class="n">Schema</span><span class="o">&gt;</span> <span class="n">string</span>
+</pre></div>
+</div>
+</section>
+<section id="low-level-c-library-bindings">
+<h2>Low-level C library bindings<a class="headerlink" href="#low-level-c-library-bindings" title="Link to this heading">#</a></h2>
+<p>The nanoarrow Python package also provides lower level wrappers around
+Arrow C interface structures. You can create these using
+<code class="docutils literal notranslate"><span class="pre">nanoarrow.c_schema()</span></code>, <code class="docutils literal notranslate"><span class="pre">nanoarrow.c_array()</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">nanoarrow.c_array_stream()</span></code>.</p>
+<section id="schemas">
+<h3>Schemas<a class="headerlink" href="#schemas" title="Link to this heading">#</a></h3>
+<p>Use <code class="docutils literal notranslate"><span class="pre">nanoarrow.c_schema()</span></code> to convert an object to an <code class="docutils literal notranslate"><span class="pre">ArrowSchema</span></code>
+and wrap it as a Python object. This works for any object implementing
+the <a class="reference external" href="https://arrow.apache.org/docs/format/CDataInterface.html">Arrow PyCapsule
+Interface</a>
+(e.g., <code class="docutils literal notranslate"><span class="pre">pyarrow.Schema</span></code>, <code class="docutils literal notranslate"><span class="pre">pyarrow.DataType</span></code>, and <code class="docutils literal notranslate"><span class="pre">pyarrow.Field</span></code>).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">na</span><span class="o">.</span><span class="n">c_schema</span><span class="p">(</span><span class="n">pa</span><span class="o">.</span><span class="n">decimal128</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">&lt;</span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">c_schema</span><span class="o">.</span><span class="n">CSchema</span> <span class="n">decimal128</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span><span class="o">&gt;</span>
+<span class="o">-</span> <span class="nb">format</span><span class="p">:</span> <span class="s1">'d:10,3'</span>
+<span class="o">-</span> <span class="n">name</span><span class="p">:</span> <span class="s1">''</span>
+<span class="o">-</span> <span class="n">flags</span><span class="p">:</span> <span class="mi">2</span>
+<span class="o">-</span> <span class="n">metadata</span><span class="p">:</span> <span class="n">NULL</span>
+<span class="o">-</span> <span class="n">dictionary</span><span class="p">:</span> <span class="n">NULL</span>
+<span class="o">-</span> <span class="n">children</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+</pre></div>
+</div>
+<p>Using <code class="docutils literal notranslate"><span class="pre">c_schema()</span></code> is a good fit for testing and for ephemeral schema
+objects that are being passed from one library to another. To extract
+the fields of a schema in a more convenient form, use <code class="docutils literal notranslate"><span class="pre">Schema()</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">schema</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">Schema</span><span class="p">(</span><span class="n">pa</span><span class="o">.</span><span class="n">decimal128</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="n">schema</span><span class="o">.</span><span class="n">precision</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">scale</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">CSchema</span></code> object cleans up after itself: when the object is
+deleted, the underlying <code class="docutils literal notranslate"><span class="pre">ArrowSchema</span></code> is released.</p>
+</section>
+<section id="arrays">
+<h3>Arrays<a class="headerlink" href="#arrays" title="Link to this heading">#</a></h3>
+<p>You can use <code class="docutils literal notranslate"><span class="pre">nanoarrow.c_array()</span></code> to convert an array-like object to
+an <code class="docutils literal notranslate"><span class="pre">ArrowArray</span></code>, wrap it as a Python object, and attach a schema that
+can be used to interpret its contents. This works for any object
+implementing the <a class="reference external" href="https://arrow.apache.org/docs/format/CDataInterface.html">Arrow PyCapsule
+Interface</a>
+(e.g., <code class="docutils literal notranslate"><span class="pre">pyarrow.Array</span></code>, <code class="docutils literal notranslate"><span class="pre">pyarrow.RecordBatch</span></code>).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">na</span><span class="o">.</span><span class="n">c_array</span><span class="p">([</span><span class="s2">"one"</span><span class="p">,</span> <span class="s2">"two"</span><span class="p">,</span> <span class="s2">"three"</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span> <span class="n">na</span><span class="o">.</span><span class="n">string</span><span class="p">())</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">&lt;</span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">c_array</span><span class="o">.</span><span class="n">CArray</span> <span class="n">string</span><span class="o">&gt;</span>
+<span class="o">-</span> <span class="n">length</span><span class="p">:</span> <span class="mi">4</span>
+<span class="o">-</span> <span class="n">offset</span><span class="p">:</span> <span class="mi">0</span>
+<span class="o">-</span> <span class="n">null_count</span><span class="p">:</span> <span class="mi">1</span>
+<span class="o">-</span> <span class="n">buffers</span><span class="p">:</span> <span class="p">(</span><span class="mi">4754305168</span><span class="p">,</span> <span class="mi">4754307808</span><span class="p">,</span> <span class="mi">4754310464</span><span class="p">)</span>
+<span class="o">-</span> <span class="n">dictionary</span><span class="p">:</span> <span class="n">NULL</span>
+<span class="o">-</span> <span class="n">children</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+</pre></div>
+</div>
+<p>Using <code class="docutils literal notranslate"><span class="pre">c_array()</span></code> is a good fit for testing and for ephemeral array
+objects that are being passed from one library to another. For a higher
+level interface, use <code class="docutils literal notranslate"><span class="pre">Array()</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">array</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">Array</span><span class="p">([</span><span class="s2">"one"</span><span class="p">,</span> <span class="s2">"two"</span><span class="p">,</span> <span class="s2">"three"</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span> <span class="n">na</span><span class="o">.</span><span class="n">string</span><span class="p">())</span>
+<span class="n">array</span><span class="o">.</span><span class="n">to_pylist</span><span class="p">()</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">[</span><span class="s1">'one'</span><span class="p">,</span> <span class="s1">'two'</span><span class="p">,</span> <span class="s1">'three'</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">array</span><span class="o">.</span><span class="n">buffers</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">(</span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">c_lib</span><span class="o">.</span><span class="n">CBufferView</span><span class="p">(</span><span class="nb">bool</span><span class="p">[</span><span class="mi">1</span> <span class="n">b</span><span class="p">]</span> <span class="mi">11100000</span><span class="p">),</span>
+ <span class="n">nanoarrow</span><span class="o">.</span><span class="n">c_lib</span><span class="o">.</span><span class="n">CBufferView</span><span class="p">(</span><span class="n">int32</span><span class="p">[</span><span class="mi">20</span> <span class="n">b</span><span class="p">]</span> <span class="mi">0</span> <span class="mi">3</span> <span class="mi">6</span> <span class="mi">11</span> <span class="mi">11</span><span class="p">),</span>
+ <span class="n">nanoarrow</span><span class="o">.</span><span class="n">c_lib</span><span class="o">.</span><span class="n">CBufferView</span><span class="p">(</span><span class="n">string</span><span class="p">[</span><span class="mi">11</span> <span class="n">b</span><span class="p">]</span> <span class="sa">b</span><span class="s1">'onetwothree'</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Advanced users can create arrays directly from buffers using
+<code class="docutils literal notranslate"><span class="pre">c_array_from_buffers()</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">na</span><span class="o">.</span><span class="n">c_array_from_buffers</span><span class="p">(</span>
+    <span class="n">na</span><span class="o">.</span><span class="n">string</span><span class="p">(),</span>
+    <span class="mi">2</span><span class="p">,</span>
+    <span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="n">na</span><span class="o">.</span><span class="n">c_buffer</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">6</span><span class="p">],</span> <span class="n">na</span><span class="o">.</span><span class="n">int32</span><span class="p">()),</span> <span class="sa">b</span><span class="s2">"abcdef"</span><span class="p">],</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">&lt;</span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">c_array</span><span class="o">.</span><span class="n">CArray</span> <span class="n">string</span><span class="o">&gt;</span>
+<span class="o">-</span> <span class="n">length</span><span class="p">:</span> <span class="mi">2</span>
+<span class="o">-</span> <span class="n">offset</span><span class="p">:</span> <span class="mi">0</span>
+<span class="o">-</span> <span class="n">null_count</span><span class="p">:</span> <span class="mi">0</span>
+<span class="o">-</span> <span class="n">buffers</span><span class="p">:</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5002908320</span><span class="p">,</span> <span class="mi">4999694624</span><span class="p">)</span>
+<span class="o">-</span> <span class="n">dictionary</span><span class="p">:</span> <span class="n">NULL</span>
+<span class="o">-</span> <span class="n">children</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+</pre></div>
+</div>
+</section>
+<section id="array-streams">
+<h3>Array streams<a class="headerlink" href="#array-streams" title="Link to this heading">#</a></h3>
+<p>You can use <code class="docutils literal notranslate"><span class="pre">nanoarrow.c_array_stream()</span></code> to wrap an object
+representing a sequence of <code class="docutils literal notranslate"><span class="pre">CArray</span></code>s with a common <code class="docutils literal notranslate"><span class="pre">CSchema</span></code> to an
+<code class="docutils literal notranslate"><span class="pre">ArrowArrayStream</span></code> and wrap it as a Python object. This works for any
+object implementing the <a class="reference external" href="https://arrow.apache.org/docs/format/CDataInterface.html">Arrow PyCapsule
+Interface</a>
+(e.g., <code class="docutils literal notranslate"><span class="pre">pyarrow.RecordBatchReader</span></code>, <code class="docutils literal notranslate"><span class="pre">pyarrow.ChunkedArray</span></code>).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pa_batch</span> <span class="o">=</span> <span class="n">pa</span><span class="o">.</span><span class="n">record_batch</span><span class="p">({</span><span class="s2">"col1"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]})</span>
+<span class="n">reader</span> <span class="o">=</span> <span class="n">pa</span><span class="o">.</span><span class="n">RecordBatchReader</span><span class="o">.</span><span class="n">from_batches</span><span class="p">(</span><span class="n">pa_batch</span><span class="o">.</span><span class="n">schema</span><span class="p">,</span> <span class="p">[</span><span class="n">pa_batch</span><span class="p">])</span>
+<span class="n">array_stream</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">c_array_stream</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
+<span class="n">array_stream</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">&lt;</span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">c_array_stream</span><span class="o">.</span><span class="n">CArrayStream</span><span class="o">&gt;</span>
+<span class="o">-</span> <span class="n">get_schema</span><span class="p">():</span> <span class="n">struct</span><span class="o">&lt;</span><span class="n">col1</span><span class="p">:</span> <span class="n">int64</span><span class="o">&gt;</span>
+</pre></div>
+</div>
+<p>You can pull the next array from the stream using <code class="docutils literal notranslate"><span class="pre">.get_next()</span></code> or use
+it like an iterator. The <code class="docutils literal notranslate"><span class="pre">.get_next()</span></code> method will raise
+<code class="docutils literal notranslate"><span class="pre">StopIteration</span></code> when there are no more arrays in the stream.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">for</span> <span class="n">array</span> <span class="ow">in</span> <span class="n">array_stream</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">array</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">&lt;</span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">c_array</span><span class="o">.</span><span class="n">CArray</span> <span class="n">struct</span><span class="o">&lt;</span><span class="n">col1</span><span class="p">:</span> <span class="n">int64</span><span class="o">&gt;&gt;</span>
+<span class="o">-</span> <span class="n">length</span><span class="p">:</span> <span class="mi">3</span>
+<span class="o">-</span> <span class="n">offset</span><span class="p">:</span> <span class="mi">0</span>
+<span class="o">-</span> <span class="n">null_count</span><span class="p">:</span> <span class="mi">0</span>
+<span class="o">-</span> <span class="n">buffers</span><span class="p">:</span> <span class="p">(</span><span class="mi">0</span><span class="p">,)</span>
+<span class="o">-</span> <span class="n">dictionary</span><span class="p">:</span> <span class="n">NULL</span>
+<span class="o">-</span> <span class="n">children</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
+  <span class="s1">'col1'</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">c_array</span><span class="o">.</span><span class="n">CArray</span> <span class="n">int64</span><span class="o">&gt;</span>
+    <span class="o">-</span> <span class="n">length</span><span class="p">:</span> <span class="mi">3</span>
+    <span class="o">-</span> <span class="n">offset</span><span class="p">:</span> <span class="mi">0</span>
+    <span class="o">-</span> <span class="n">null_count</span><span class="p">:</span> <span class="mi">0</span>
+    <span class="o">-</span> <span class="n">buffers</span><span class="p">:</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2642948588352</span><span class="p">)</span>
+    <span class="o">-</span> <span class="n">dictionary</span><span class="p">:</span> <span class="n">NULL</span>
+    <span class="o">-</span> <span class="n">children</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">ArrayStream()</span></code> for a higher level interface:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">reader</span> <span class="o">=</span> <span class="n">pa</span><span class="o">.</span><span class="n">RecordBatchReader</span><span class="o">.</span><span class="n">from_batches</span><span class="p">(</span><span class="n">pa_batch</span><span class="o">.</span><span class="n">schema</span><span class="p">,</span> <span class="p">[</span><span class="n">pa_batch</span><span class="p">])</span>
+<span class="n">na</span><span class="o">.</span><span class="n">ArrayStream</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span><span class="o">.</span><span class="n">read_all</span><span class="p">()</span>
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">nanoarrow</span><span class="o">.</span><span class="n">Array</span><span class="o">&lt;</span><span class="n">non</span><span class="o">-</span><span class="n">nullable</span> <span class="n">struct</span><span class="o">&lt;</span><span class="n">col1</span><span class="p">:</span> <span class="n">int64</span><span class="o">&gt;&gt;</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+<span class="p">{</span><span class="s1">'col1'</span><span class="p">:</span> <span class="mi">1</span><span class="p">}</span>
+<span class="p">{</span><span class="s1">'col1'</span><span class="p">:</span> <span class="mi">2</span><span class="p">}</span>
+<span class="p">{</span><span class="s1">'col1'</span><span class="p">:</span> <span class="mi">3</span><span class="p">}</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="thread-safety">
+<h2>Thread safety<a class="headerlink" href="#thread-safety" title="Link to this heading">#</a></h2>
+<p>nanoarrow supports free-threaded builds of Python (e.g.,
+<code class="docutils literal notranslate"><span class="pre">python3.14t</span></code>): importing it doesn’t re-enable the GIL. The following
+objects can be shared between threads:</p>
+<ul class="simple">
+<li><p><strong>Arrays</strong> (<code class="docutils literal notranslate"><span class="pre">nanoarrow.Array</span></code>, <code class="docutils literal notranslate"><span class="pre">CArray</span></code>): any number of threads
+can read the same array at once, for example by converting it with
+<code class="docutils literal notranslate"><span class="pre">to_pylist()</span></code> or <code class="docutils literal notranslate"><span class="pre">iter_py()</span></code>, slicing it, or exporting it to
+another library.</p></li>
+<li><p><strong>Array streams</strong> (<code class="docutils literal notranslate"><span class="pre">CArrayStream</span></code>): several threads can consume the
+same stream, and each array goes to exactly one thread. This applies
+to streams that nanoarrow creates from arrays in memory. Arrays are
+taken from the stream one at a time; for parallelism, do the work on
+each array in the thread that receives it. Consume a stream that reads
+Arrow IPC data (e.g., from <code class="docutils literal notranslate"><span class="pre">nanoarrow.ipc.InputStream</span></code>) from one
+thread, and do the same for a stream from another library unless that
+library documents it as thread-safe.</p></li>
+<li><p><strong>Buffers</strong> (<code class="docutils literal notranslate"><span class="pre">CBuffer</span></code>): several threads can export the same buffer
+at once, for example with <code class="docutils literal notranslate"><span class="pre">memoryview()</span></code> or <code class="docutils literal notranslate"><span class="pre">numpy.asarray()</span></code>.</p></li>
+<li><p><strong>Schemas</strong> (<code class="docutils literal notranslate"><span class="pre">nanoarrow.Schema</span></code>, <code class="docutils literal notranslate"><span class="pre">CSchema</span></code>), including their
+metadata: any number of threads can read the same schema at once.</p></li>
+</ul>
+<p>Builders (<code class="docutils literal notranslate"><span class="pre">CArrayBuilder</span></code>, <code class="docutils literal notranslate"><span class="pre">CBufferBuilder</span></code> and <code class="docutils literal notranslate"><span class="pre">CSchemaBuilder</span></code>)
+are <strong>not</strong> thread-safe: use each builder from one thread at a time, or
+guard it with your own lock (e.g., <code class="docutils literal notranslate"><span class="pre">threading.Lock</span></code>). Functions such
+as <code class="docutils literal notranslate"><span class="pre">na.c_array()</span></code> and <code class="docutils literal notranslate"><span class="pre">na.c_buffer()</span></code> create a new builder for every
+call, so calling them from several threads at once is safe.</p>
+<p>Other low-level objects, such as <code class="docutils literal notranslate"><span class="pre">CArrayView</span></code>, should also be used
+from one thread at a time.</p>
+<p>If you run into a crash, incorrect result or other problem when using
+nanoarrow from several threads, please <a class="reference external" href="https://github.com/apache/arrow-nanoarrow/issues">open an
+issue</a>.</p>
+</section>
+<section id="development">
+<h2>Development<a class="headerlink" href="#development" title="Link to this heading">#</a></h2>
+<p>Python bindings for nanoarrow are managed with
+<a class="reference external" href="https://setuptools.pypa.io/en/latest/index.html">setuptools</a>. This
+means you can build the project using:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/apache/arrow-nanoarrow.git
+<span class="nb">cd</span><span class="w"> </span>arrow-nanoarrow/python
+<span class="c1"># Build dependencies:</span>
+<span class="c1"># pip install meson meson-python cython</span>
+pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.<span class="w"> </span>--no-build-isolation
+</pre></div>
+</div>
+<p>Tests use <a class="reference external" href="https://docs.pytest.org/">pytest</a>:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Install dependencies</span>
+pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>pip
+pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span>
+
+<span class="c1"># Run tests</span>
+pytest<span class="w"> </span>-vvx
+</pre></div>
+</div>
+<p>CI regenerates the Cython stubs on Python 3.13 and checks that the
+generated files match the checked-in stubs. The generator includes
+signatures and annotations exposed by the compiled extensions. To
+regenerate locally, run these commands with Python 3.13 from the
+<code class="docutils literal notranslate"><span class="pre">python</span></code> directory:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-stubs.txt<span class="w"> </span><span class="s1">'meson&gt;=1.3.0'</span><span class="w"> </span>meson-python
+pip<span class="w"> </span>install<span class="w"> </span>--no-build-isolation<span class="w"> </span>.
+bash<span class="w"> </span>generate_type_stubs.sh
+</pre></div>
+</div>
+<p>The script replaces the generated files after generation and formatting
+succeed. Review the diff before committing it.</p>
+<p>CMake is currently required to ensure that the vendored copy of
+nanoarrow in the Python package stays in sync with the nanoarrow sources
+in the working tree.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="cpp.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Getting started with nanoarrow in C/C++</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="r.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">nanoarrow</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation">Installation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data-types-arrays-and-array-streams">Data types, arrays, and array streams</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#low-level-c-library-bindings">Low-level C library bindings</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#schemas">Schemas</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arrays">Arrays</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#array-streams">Array streams</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#thread-safety">Thread safety</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#development">Development</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/apache/arrow-nanoarrow/edit/main/docs/source/getting-started/python.rst">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../_sources/getting-started/python.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2016-2026 Apache Software Foundation.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

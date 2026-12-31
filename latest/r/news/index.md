@@ -1,6 +1,30 @@
 # Changelog
 
+## nanoarrow 0.10.0
+
+- Cache strings accessed through ALTREP vectors so repeated reads reuse
+  their R strings, including across garbage collections
+  ([\#952](https://github.com/apache/arrow-nanoarrow/issues/952),
+  [\#1044](https://github.com/apache/arrow-nanoarrow/issues/1044)).
+- Add [`function_array_stream()`](../reference/function_array_stream.md)
+  for lazy R callbacks
+  ([\#975](https://github.com/apache/arrow-nanoarrow/issues/975)).
+- Scale timestamps before conversion to `POSIXct`
+  ([\#1034](https://github.com/apache/arrow-nanoarrow/issues/1034)).
+- Stabilize array buffer printing
+  ([\#1007](https://github.com/apache/arrow-nanoarrow/issues/1007)).
+- Reuse single-chunk nanoarrow vectors in
+  [`as_nanoarrow_array()`](../reference/as_nanoarrow_array.md)
+  ([\#951](https://github.com/apache/arrow-nanoarrow/issues/951)).
+- Convert [`I()`](https://rdrr.io/r/base/AsIs.html)-wrapped vectors
+  without arrow installed
+  ([\#954](https://github.com/apache/arrow-nanoarrow/issues/954)).
+- Fix two int64 corruption bugs affecting `list<int64>` conversion
+  ([\#933](https://github.com/apache/arrow-nanoarrow/issues/933)).
+
 ## nanoarrow 0.9.0
+
+CRAN release: 2026-08-04
 
 - Add dictionary support for IPC read
   ([\#861](https://github.com/apache/arrow-nanoarrow/issues/861))
