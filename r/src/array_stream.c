@@ -36,7 +36,6 @@ struct FunctionArrayStreamData {
   int finished;
   int errored;
   int evaluating;
-  int released;
 };
 
 struct FunctionArrayStreamCall {
@@ -54,26 +53,17 @@ static void function_array_stream_set_error(struct FunctionArrayStreamData* data
   }
 }
 
-static void free_function_array_stream_data(struct FunctionArrayStreamData* data) {
+static void release_function_array_stream(struct ArrowArrayStream* stream) {
+  struct FunctionArrayStreamData* data =
+      (struct FunctionArrayStreamData*)stream->private_data;
+  stream->release = NULL;
+  stream->private_data = NULL;
   if (data->schema.release != NULL) {
     data->schema.release(&data->schema);
   }
   nanoarrow_release_sexp(data->expr);
   nanoarrow_release_sexp(data->env);
   ArrowFree(data);
-}
-
-static void release_function_array_stream(struct ArrowArrayStream* stream) {
-  struct FunctionArrayStreamData* data =
-      (struct FunctionArrayStreamData*)stream->private_data;
-  stream->release = NULL;
-  stream->private_data = NULL;
-  if (data->evaluating) {
-    // Released by its own callback, get_next() still needs the data.
-    data->released = 1;
-  } else {
-    free_function_array_stream_data(data);
-  }
 }
 
 static const char* function_array_stream_get_last_error(struct ArrowArrayStream* stream) {
@@ -158,9 +148,6 @@ static int function_array_stream_get_next(struct ArrowArrayStream* stream,
     call.code = data->error_code;
   }
   data->evaluating = 0;
-  if (data->released) {
-    free_function_array_stream_data(data);
-  }
   return call.code;
 }
 
