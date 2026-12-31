@@ -335,6 +335,22 @@ static int wrapper_array_stream_get_next(struct ArrowArrayStream* array_stream,
   return data->parent_array_stream->get_next(data->parent_array_stream, out);
 }
 
+void array_stream_check_can_release(struct ArrowArrayStream* stream) {
+  while (stream->release == &finalize_wrapper_array_stream) {
+    struct WrapperArrayStreamData* wrapper =
+        (struct WrapperArrayStreamData*)stream->private_data;
+    stream = wrapper->parent_array_stream;
+  }
+
+  if (stream->release == &release_function_array_stream) {
+    struct FunctionArrayStreamData* data =
+        (struct FunctionArrayStreamData*)stream->private_data;
+    if (data->evaluating) {
+      Rf_error("Can't release a function array stream while its callback is running");
+    }
+  }
+}
+
 void array_stream_export(SEXP parent_array_stream_xptr,
                          struct ArrowArrayStream* array_stream_copy) {
   struct ArrowArrayStream* parent_array_stream =

@@ -25,6 +25,8 @@
 #include "nanoarrow.h"
 #include "util.h"
 
+void array_stream_check_can_release(struct ArrowArrayStream* stream);
+
 void array_stream_export(SEXP array_stream_xptr,
                          struct ArrowArrayStream* array_stream_copy);
 
