@@ -839,3 +839,18 @@ def test_array_from_dlpack_cuda(cuda_device):
     cp.testing.assert_array_equal(
         cp.from_dlpack(c_array_view_child.buffer(1)), gpu_array
     )
+
+
+@pytest.mark.parametrize("code", ["b", "H", "i", "q", "f", "d"])
+def test_empty_buffer_infers_schema(code):
+    expected = na.c_array(array.array(code, [1])).schema.format
+    empty = array.array(code)
+    for obj in (empty, memoryview(empty)):
+        result = na.c_array(obj)
+        assert result.length == 0
+        assert result.schema.format == expected
+
+
+def test_empty_buffer_explicit_schema():
+    assert na.c_array(array.array("i"), na.string()).schema.format == "u"
+    assert na.c_array([]).schema.format == "n"
