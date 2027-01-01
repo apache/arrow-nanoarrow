@@ -96,11 +96,11 @@ cdef class PyStreamPrivate:
         self._buffer_readonly = buffer_readonly
 
     @property
-    def obj(self):
+    def obj(self) -> object:
         return self._obj
 
     @property
-    def close_obj(self):
+    def close_obj(self) -> bool:
         return self._close_obj
 
     def set_buffer(self, uintptr_t addr, Py_ssize_t size_bytes):

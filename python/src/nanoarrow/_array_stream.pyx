@@ -160,8 +160,7 @@ cdef class CArrayStream:
         )
 
     def __arrow_c_stream__(self, requested_schema=None):
-        """
-        Export the stream as an Arrow C stream PyCapsule.
+        """Export the stream as an Arrow C stream PyCapsule.
 
         Parameters
         ----------

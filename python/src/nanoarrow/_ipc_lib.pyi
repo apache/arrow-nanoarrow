@@ -15,8 +15,6 @@
 # specific language governing permissions and limitations
 # under the License.
 
-from _typeshed import Incomplete
-
 class CIpcInputStream:
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
@@ -50,8 +48,6 @@ class CIpcWriter:
     def __reduce__(self): ...
 
 class PyStreamPrivate:
-    close_obj: Incomplete
-    obj: Incomplete
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
         """Create and return a new object.  See help(type) for accurate signature."""
@@ -63,5 +59,9 @@ class PyStreamPrivate:
     def __reduce__(self): ...
     def __release_buffer__(self, *args, **kwargs):
         """Release the buffer object that exposes the underlying memory of the object."""
+    @property
+    def close_obj(self) -> bool: ...
+    @property
+    def obj(self) -> object: ...
 
 def init_array_stream(input_stream, out): ...

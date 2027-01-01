@@ -15,9 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 
-from _typeshed import Incomplete
-
 import nanoarrow._device
+from nanoarrow._device import Device
 
 DEVICE_CPU: nanoarrow._device.Device
 
@@ -30,15 +29,6 @@ class CBuffer:
     buffer, the CBuffer is primarily concerned with managing ownership of an external
     buffer such that it exported as an Arrow array.
     """
-
-    data_type: Incomplete
-    data_type_id: Incomplete
-    device: Incomplete
-    element_size_bits: Incomplete
-    format: Incomplete
-    itemsize: Incomplete
-    n_elements: Incomplete
-    size_bytes: Incomplete
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
         """Create and return a new object.  See help(type) for accurate signature."""
@@ -97,6 +87,22 @@ class CBuffer:
     def __reduce__(self): ...
     def __release_buffer__(self, *args, **kwargs):
         """Release the buffer object that exposes the underlying memory of the object."""
+    @property
+    def data_type(self) -> str: ...
+    @property
+    def data_type_id(self) -> int: ...
+    @property
+    def device(self) -> Device: ...
+    @property
+    def element_size_bits(self) -> int: ...
+    @property
+    def format(self) -> str: ...
+    @property
+    def itemsize(self) -> int: ...
+    @property
+    def n_elements(self) -> int: ...
+    @property
+    def size_bytes(self) -> int: ...
 
 class CBufferBuilder:
     """Wrapper around writable CPU buffer content
@@ -109,11 +115,6 @@ class CBufferBuilder:
     float16, intervals, fixed-size binary), some of which are not supported
     by other constructors.
     """
-
-    capacity_bytes: Incomplete
-    format: Incomplete
-    itemsize: Incomplete
-    size_bytes: Incomplete
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
         """Create and return a new object.  See help(type) for accurate signature."""
@@ -134,7 +135,8 @@ class CBufferBuilder:
         """
     def reserve_bytes(self, additional_bytes):
         """Ensure that the underlying buffer has space for ``additional_bytes``
-        more bytes to be written"""
+        more bytes to be written
+        """
     def set_data_type(self, type_id, element_size_bits=...):
         """Set the data type used to interpret elements in :meth:`write_elements`."""
     def set_format(self, format):
@@ -171,6 +173,17 @@ class CBufferBuilder:
     def __reduce__(self): ...
     def __release_buffer__(self, *args, **kwargs):
         """Release the buffer object that exposes the underlying memory of the object."""
+    @property
+    def capacity_bytes(self) -> int:
+        """The number of bytes allocated in the underlying buffer"""
+    @property
+    def format(self) -> str:
+        """The ``struct`` format code of the underlying buffer"""
+    @property
+    def itemsize(self) -> int: ...
+    @property
+    def size_bytes(self) -> int:
+        """The number of bytes that have been written to this buffer"""
 
 class CBufferView:
     """Wrapper for Array buffer content
@@ -180,15 +193,6 @@ class CBufferView:
     another implementor (e.g., `np.array(array_view.buffers[1])`)). Note that
     this buffer content does not apply any parent offset.
     """
-
-    data_type: Incomplete
-    data_type_id: Incomplete
-    device: Incomplete
-    element_size_bits: Incomplete
-    format: Incomplete
-    itemsize: Incomplete
-    n_elements: Incomplete
-    size_bytes: Incomplete
     @classmethod
     def __init__(cls, *args, **kwargs) -> None:
         """Create and return a new object.  See help(type) for accurate signature."""
@@ -201,8 +205,7 @@ class CBufferView:
     def __buffer__(self, *args, **kwargs):
         """Return a buffer object that exposes the underlying memory of the object."""
     def __dlpack__(self, stream=...):
-        """
-        Export CBufferView as a DLPack capsule.
+        """Export CBufferView as a DLPack capsule.
 
         Parameters
         ----------
@@ -217,8 +220,7 @@ class CBufferView:
             A DLPack capsule for the array, pointing to a DLManagedTensor.
         """
     def __dlpack_device__(self):
-        """
-        Return the DLPack device tuple this CBufferView resides on.
+        """Return the DLPack device tuple this CBufferView resides on.
 
         Returns
         -------
@@ -236,6 +238,22 @@ class CBufferView:
     def __reduce__(self): ...
     def __release_buffer__(self, *args, **kwargs):
         """Release the buffer object that exposes the underlying memory of the object."""
+    @property
+    def data_type(self) -> str: ...
+    @property
+    def data_type_id(self) -> int: ...
+    @property
+    def device(self) -> Device: ...
+    @property
+    def element_size_bits(self) -> int: ...
+    @property
+    def format(self) -> str: ...
+    @property
+    def itemsize(self) -> int: ...
+    @property
+    def n_elements(self) -> int: ...
+    @property
+    def size_bytes(self) -> int: ...
 
 class NoneAwareWrapperIterator:
     """Nullable iterator wrapper
@@ -252,7 +270,8 @@ class NoneAwareWrapperIterator:
         """Create and return a new object.  See help(type) for accurate signature."""
     def finish(self):
         """Obtain the total count, null count, and validity bitmap after
-        consuming this iterable."""
+        consuming this iterable.
+        """
     def reserve(self, additional_elements): ...
     def __iter__(self):
         """Implement iter(self)."""
