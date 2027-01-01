@@ -459,10 +459,36 @@ class ArrayFromPyBufferBuilder(ArrayBuilder):
                 f"but got buffer with format '{obj.format}'"
             )
 
+        if not self._buffer_type_is_compatible(obj):
+            raise ValueError(
+                f"Can't build array of type {self._schema_view.type} from buffer with "
+                f"format '{obj.format}'"
+            )
+
         self._c_builder.set_buffer(1, obj)
         self._c_builder.set_length(len(obj))
         self._c_builder.set_null_count(0)
         self._c_builder.set_offset(0)
+
+    def _buffer_type_is_compatible(self, obj) -> bool:
+        # The buffer is wrapped without converting its elements, so they need the
+        # layout that the storage type expects.
+        # Characters have no fixed element size, so use the size of an item for them.
+        element_size_bits = obj.element_size_bits or obj.itemsize * 8
+        if element_size_bits != self._schema_view.layout.element_size_bits[1]:
+            return False
+
+        # Opaque bytes can hold any type of the same size
+        storage_type_id = self._schema_view.storage_type_id
+        if (
+            obj.data_type_id == _types.BINARY
+            or storage_type_id == _types.FIXED_SIZE_BINARY
+        ):
+            return True
+
+        return _types.is_floating_point(obj.data_type_id) == _types.is_floating_point(
+            storage_type_id
+        )
 
 
 class ArrayFromIterableBuilder(ArrayBuilder):

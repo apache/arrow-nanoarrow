@@ -279,6 +279,47 @@ def test_c_array_from_pybuffer_numpy():
     assert list(c_array_view.buffer(1)) == list(data)
 
 
+@pytest.mark.parametrize(
+    ("format", "values", "schema"),
+    [
+        # Different element sizes
+        ("q", [1, 2, 3, 4], na.int32()),
+        ("i", [1, 2, 3, 4], na.int64()),
+        ("d", [1.5, 2.5], na.float32()),
+        ("q", [1, 2], na.date32()),
+        ("q", [1, 2], na.fixed_size_binary(4)),
+        ("B", [1, 0, 1], na.bool_()),
+        # Same element size, but only one is a floating point type
+        ("q", [1, 2], na.float64()),
+        ("d", [1.5, 2.5], na.int64()),
+        ("d", [1.5, 2.5], na.timestamp("s")),
+        ("d", [1.5, 2.5], na.decimal64(5, 1)),
+    ],
+)
+def test_c_array_from_pybuffer_incompatible_type(format, values, schema):
+    msg = f"Can't build array of type .* from buffer with format '{format}'"
+    with pytest.raises(ValueError, match=msg):
+        na.c_array(array.array(format, values), schema)
+
+
+@pytest.mark.parametrize(
+    ("format", "values", "schema"),
+    [
+        ("d", [1.5, 2.5], na.float64()),
+        ("i", [1, 2], na.date32()),
+        ("I", [1, 2], na.int32()),
+        ("q", [1, 2], na.duration("s")),
+        ("q", [100, 200], na.decimal64(5, 1)),
+        ("d", [1.5, 2.5], na.fixed_size_binary(8)),
+    ],
+)
+def test_c_array_from_pybuffer_compatible_type(format, values, schema):
+    data = array.array(format, values)
+    c_array = na.c_array(data, schema)
+    assert c_array.length == len(data)
+    assert bytes(c_array.view().buffer(1)) == bytes(data)
+
+
 def test_c_array_from_iterable_empty():
     empty_string = na.c_array([], na.string())
     assert empty_string.length == 0
