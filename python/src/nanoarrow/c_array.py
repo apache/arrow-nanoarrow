@@ -291,8 +291,8 @@ def c_array_from_buffers(
 
         # If we're setting a CBuffer from something else, we can avoid an extra
         # level of Python wrapping by using move=True
-        move = move or not isinstance(buffer, CBuffer)
-        builder.set_buffer(i, c_buffer(buffer), move=move)
+        move_buffer = move or not isinstance(buffer, CBuffer)
+        builder.set_buffer(i, c_buffer(buffer), move=move_buffer)
 
     # Set children, optionally moving ownership of the children as well (i.e.,
     # the objects in the input children would be marked released).
@@ -300,11 +300,11 @@ def c_array_from_buffers(
     for child_src in children:
         # If we're setting a CArray from something else, we can avoid an extra
         # level of Python wrapping by using move=True
-        move = move or not isinstance(child_src, (CArray, CDeviceArray))
-        if move and isinstance(child_src, CDeviceArray):
+        move_child = move or not isinstance(child_src, (CArray, CDeviceArray))
+        if move_child and isinstance(child_src, CDeviceArray):
             child_src = child_src.array
 
-        builder.set_child(n_children, c_array(child_src), move=move)
+        builder.set_child(n_children, c_array(child_src), move=move_child)
         n_children += 1
 
     if n_children != schema.n_children:

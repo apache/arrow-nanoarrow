@@ -597,6 +597,33 @@ def test_c_array_from_buffers_string_view():
     assert list(array_view.buffer(5)) == [10, 10, 12]
 
 
+def test_c_array_from_buffers_keeps_inputs():
+    # Wrappers created for other inputs (e.g., bytes) are moved, but this must
+    # not move a CBuffer or CArray that was passed along with them
+    data = na.c_buffer([1, 2, 3], na.int32())
+    c_array = na.c_array_from_buffers(na.int32(), 3, [b"\x05", data])
+    assert na.Array(c_array).to_pylist() == [1, None, 3]
+    assert data.size_bytes == 12
+
+    child = na.c_array([1, 2, 3], na.int32())
+    schema = na.struct({"col1": na.int32(), "col2": na.uint8()})
+    c_array = na.c_array_from_buffers(
+        schema, 3, [b"\x05"], children=[child, b"\x04\x05\x06"]
+    )
+    assert c_array.null_count == 1
+    assert child.is_valid()
+
+    schema = na.struct({"col1": na.uint8(), "col2": na.int32()})
+    na.c_array_from_buffers(schema, 3, [None], children=[b"\x04\x05\x06", child])
+    assert child.is_valid()
+
+    # With move=True, they are moved
+    na.c_array_from_buffers(
+        schema, 3, [None], children=[b"\x04\x05\x06", child], move=True
+    )
+    assert not child.is_valid()
+
+
 def test_c_array_from_buffers_validation():
     # Should fail with all validation levels except none
     for validation_level in ("full", "default", "minimal"):
