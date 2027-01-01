@@ -89,15 +89,30 @@ static inline int nanoarrow_materialize_dbl(struct RConverter* converter) {
       break;
 
     case NANOARROW_TYPE_INT64:
-    case NANOARROW_TYPE_UINT64:
-      for (R_xlen_t i = 0; i < dst->length; i++) {
-        double value = ArrowArrayViewGetDoubleUnsafe(src->array_view, src->offset + i);
-        if (value > MAX_DBL_AS_INTEGER || value < -MAX_DBL_AS_INTEGER) {
-          // Content of null slot is undefined
-          n_bad_values += is_valid == NULL || ArrowBitGet(is_valid, raw_src_offset + i);
+    case NANOARROW_TYPE_UINT64: {
+      const struct ArrowBufferView* values = &src->array_view->buffer_views[1];
+      // Larger integers can round back exactly. Guard the upper endpoint because
+      // rounding up to 2^63 or 2^64 puts the result outside the integer type.
+      if (src->array_view->storage_type == NANOARROW_TYPE_INT64) {
+        for (R_xlen_t i = 0; i < dst->length; i++) {
+          int64_t value = ArrowBufferViewGetInt64Unsafe(values, raw_src_offset + i);
+          double converted = (double)value;
+          if ((value > MAX_DBL_AS_INTEGER || value < -MAX_DBL_AS_INTEGER) &&
+              (converted >= 0x1p63 || (int64_t)converted != value)) {
+            n_bad_values += is_valid == NULL || ArrowBitGet(is_valid, raw_src_offset + i);
+          }
+          result[dst->offset + i] = converted;
         }
-
-        result[dst->offset + i] = value;
+      } else {
+        for (R_xlen_t i = 0; i < dst->length; i++) {
+          uint64_t value = ArrowBufferViewGetUInt64Unsafe(values, raw_src_offset + i);
+          double converted = (double)value;
+          if (value > MAX_DBL_AS_INTEGER &&
+              (converted >= 0x1p64 || (uint64_t)converted != value)) {
+            n_bad_values += is_valid == NULL || ArrowBitGet(is_valid, raw_src_offset + i);
+          }
+          result[dst->offset + i] = converted;
+        }
       }
 
       // Set any nulls to NA_REAL
@@ -109,6 +124,7 @@ static inline int nanoarrow_materialize_dbl(struct RConverter* converter) {
         }
       }
       break;
+    }
 
     case NANOARROW_TYPE_DECIMAL32:
     case NANOARROW_TYPE_DECIMAL64:
