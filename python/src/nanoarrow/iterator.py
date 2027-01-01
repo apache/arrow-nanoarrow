@@ -250,7 +250,12 @@ class PyIterator(ArrayViewBaseIterator):
     def _struct_tuple_iter(self, offset, length):
         view = self._array_view
         offset += view.offset
-        items = zip(*(child._iter_chunk(offset, length) for child in self._children))
+        if self._children:
+            items = zip(
+                *(child._iter_chunk(offset, length) for child in self._children)
+            )
+        else:
+            items = repeat((), length)
 
         if self._contains_nulls():
             validity = view.buffer(0).elements(offset, length)

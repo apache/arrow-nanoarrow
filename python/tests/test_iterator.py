@@ -341,6 +341,25 @@ def test_iterator_struct():
     ]
 
 
+def test_iterator_struct_without_fields():
+    array = na.c_array_from_buffers(na.struct({}), length=2, buffers=[None])
+
+    assert list(iter_py(array)) == [{}, {}]
+    assert list(iter_tuples(array)) == [(), ()]
+    assert list(iter_py(array[1:1])) == []
+
+
+def test_iterator_nullable_struct_without_fields():
+    array = na.c_array_from_buffers(
+        na.struct({}),
+        length=3,
+        buffers=[na.c_buffer([True, False, True], na.bool_())],
+    )
+
+    assert list(iter_py(array[1:])) == [None, {}]
+    assert list(iter_tuples(array[1:])) == [None, ()]
+
+
 @pytest.mark.parametrize("child_type", ["bool", "nullable_fixed_size_list"])
 @pytest.mark.parametrize("offset", [0, 1, 8])
 def test_iterator_empty_struct_with_bitmap_child(child_type, offset):
