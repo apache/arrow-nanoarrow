@@ -352,10 +352,18 @@ cdef class CMaterializedArrayStream:
     def child(self, int64_t i) -> CMaterializedArrayStream:
         cdef CMaterializedArrayStream out = CMaterializedArrayStream()
         cdef int code
+        cdef CArray chunk, child_chunk
+        cdef bint is_struct = self._schema.format == "+s"
 
         out._schema = self._schema.child(i)
-        out._arrays = [chunk.child(i) for chunk in self._arrays]
-        for child_chunk in out._arrays:
+        for chunk in self._arrays:
+            child_chunk = chunk.child(i)
+            # Struct fields are row-aligned. A sliced parent can still reference
+            # the entire child, which may itself have a nonzero offset.
+            if is_struct and (chunk.offset != 0 or len(child_chunk) != len(chunk)):
+                child_chunk = child_chunk[chunk.offset:chunk.offset + len(chunk)]
+
+            out._arrays.append(child_chunk)
             out._total_length += len(child_chunk)
             code = ArrowBufferAppendInt64(out._array_ends._ptr, out._total_length)
             Error.raise_error_not_ok("ArrowBufferAppendInt64()", code)

@@ -362,6 +362,9 @@ class Array(ArrayViewVisitable):
     def child(self, i: int):
         """Borrow a child Array from its parent.
 
+        For struct arrays, each child chunk is sliced to the rows of its
+        parent chunk. The child keeps its own validity bitmap.
+
         Parameters
         ----------
         i : int

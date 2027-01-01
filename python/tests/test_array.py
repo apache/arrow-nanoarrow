@@ -240,6 +240,32 @@ def test_array_children():
     assert all(len(col) == len(array) for col in columns)
 
 
+def test_array_sliced_struct_children():
+    values = na.c_array([99, 1, None, 3, 4], na.int32())[1:]
+    parent = na.c_array_from_buffers(
+        na.struct({"x": na.int32()}), length=4, buffers=[None], children=[values]
+    )
+    array = na.Array.from_chunks([parent[:1], parent[1:3]])
+
+    child = array.child(0)
+    assert child.to_pylist() == [1, None, 3]
+    assert [len(chunk) for chunk in child.iter_chunks()] == [1, 2]
+    assert child[1].as_py() is None
+    assert child[2].as_py() == 3
+    assert [col.to_pylist() for col in array.iter_children()] == [[1, None, 3]]
+
+    # The second chunk adds the parent offset to the child's own offset.
+    second = na.c_array(child.chunk(1))
+    assert second.offset == 2
+    assert second.buffers == values.buffers
+    assert parent[1:3].child(0).length == 4
+
+
+def test_array_list_child_length():
+    array = na.Array([[1, 2], [3, 4]], na.fixed_size_list(na.int32(), 2))
+    assert array.child(0).to_pylist() == [1, 2, 3, 4]
+
+
 def test_scalar_to_array():
     array = na.Array([123456, 7890], na.int32())
     scalar = scalar = array[1]
