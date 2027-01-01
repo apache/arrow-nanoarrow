@@ -18,6 +18,8 @@
 #include <cmath>
 #include <cstring>
 #include <string>
+#include <tuple>
+#include <vector>
 
 #if defined(NANOARROW_BUILD_TESTS_WITH_ARROW)
 #include <arrow/config.h>
@@ -747,6 +749,30 @@ TEST(DecimalTest, DecimalTestStringNegativeScale) {
     EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer->data),
                           _ArrowInt64ToSizeT(buffer->size_bytes)),
               int_and_string.second);
+  }
+}
+
+TEST(DecimalTest, DecimalTestStringAppendToNonEmptyBuffer) {
+  using namespace nanoarrow::literals;
+
+  struct ArrowDecimal decimal;
+  nanoarrow::UniqueBuffer buffer;
+  std::string expected;
+
+  std::vector<std::tuple<struct ArrowStringView, int, std::string>> items = {
+      {"-5"_asv, 3, "-0.005"},   {"5"_asv, 3, "0.005"},    {"123"_asv, 3, "0.123"},
+      {"-123"_asv, 3, "-0.123"}, {"1234"_asv, 3, "1.234"}, {"-1234"_asv, 3, "-1.234"},
+      {"12"_asv, 0, "12"},       {"-12"_asv, -2, "-1200"}, {"7"_asv, 1, "0.7"},
+  };
+
+  for (const auto& item : items) {
+    ArrowDecimalInit(&decimal, 128, 9, std::get<1>(item));
+    ASSERT_EQ(ArrowDecimalSetDigits(&decimal, std::get<0>(item)), NANOARROW_OK);
+    ASSERT_EQ(ArrowDecimalAppendStringToBuffer(&decimal, buffer.get()), NANOARROW_OK);
+    ASSERT_EQ(ArrowBufferAppendInt8(buffer.get(), ','), NANOARROW_OK);
+    expected += std::get<2>(item) + ",";
+    EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer->data), buffer->size_bytes),
+              expected);
   }
 }
 
