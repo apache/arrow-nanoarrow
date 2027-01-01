@@ -24,9 +24,10 @@
 #include <arrow/util/decimal.h>
 #endif
 #include <gmock/gmock-matchers.h>
+#include <gtest/gtest-spi.h>
 #include <gtest/gtest.h>
 
-#include "nanoarrow/nanoarrow.hpp"
+#include "nanoarrow/nanoarrow_gtest_util.hpp"
 
 #if defined(NANOARROW_BUILD_TESTS_WITH_ARROW)
 using namespace arrow;
@@ -48,7 +49,7 @@ TEST(ErrorTest, ErrorTestInit) {
 
 TEST(ErrorTest, ErrorTestSet) {
   struct ArrowError error;
-  EXPECT_EQ(ArrowErrorSet(&error, "there were %d foxes", 4), NANOARROW_OK);
+  EXPECT_NANOARROW_OK(ArrowErrorSet(&error, "there were %d foxes", 4), &error);
   EXPECT_STREQ(ArrowErrorMessage(&error), "there were 4 foxes");
 }
 
@@ -85,6 +86,42 @@ TEST(ErrorTest, ErrorTestSetStringOverrun) {
 
   ArrowErrorSetString(&error, big_error);
   EXPECT_EQ(std::string(ArrowErrorMessage(&error)), std::string(big_error, 1023));
+}
+
+TEST(ErrorTest, ErrorTestExpectNanoarrowOk) {
+  EXPECT_NANOARROW_OK(NANOARROW_OK, nullptr);
+
+  struct ArrowError error;
+  int calls = 0;
+  auto fail = [&]() {
+    calls++;
+    ArrowErrorSetString(&error, "an informative error message");
+    return EINVAL;
+  };
+
+  EXPECT_NONFATAL_FAILURE(EXPECT_NANOARROW_OK(fail(), &error),
+                          "an informative error message");
+  EXPECT_EQ(calls, 1);
+  EXPECT_NONFATAL_FAILURE(EXPECT_NANOARROW_OK(EINVAL, nullptr),
+                          "Expected equality of these values");
+}
+
+TEST(ErrorTest, ErrorTestAssertNanoarrowOk) {
+  ASSERT_NANOARROW_OK(NANOARROW_OK, nullptr);
+
+  EXPECT_FATAL_FAILURE(
+      {
+        struct ArrowError error;
+        auto fail = [&]() {
+          ArrowErrorSetString(&error, "an informative error message");
+          return EINVAL;
+        };
+        ASSERT_NANOARROW_OK(fail(), &error);
+        ADD_FAILURE() << "The assertion should have returned";
+      },
+      "an informative error message");
+  EXPECT_FATAL_FAILURE(ASSERT_NANOARROW_OK(EINVAL, nullptr),
+                       "Expected equality of these values");
 }
 
 #if defined(NANOARROW_DEBUG)
