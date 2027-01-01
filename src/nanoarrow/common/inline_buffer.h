@@ -117,26 +117,37 @@ static inline uint16_t ArrowFloatToHalfFloat(float value) {
   } u;
   u.f = value;
 
-  uint16_t sn = (uint16_t)((u.b >> 31) & 0x1);
-  uint16_t exp = (u.b >> 23) & 0xff;
-  int16_t res = (int16_t)(exp - 127 + 15);
-  uint16_t fc = (uint16_t)(u.b >> 13) & 0x3ff;
+  const uint16_t sign = (uint16_t)((u.b >> 16) & 0x8000);
+  const uint32_t abs = u.b & 0x7fffffff;
 
-  if (exp == 0) {
-    res = 0;
-    fc = 0;
-  } else if (exp == 0xff) {
-    res = 0x1f;
-  } else if (res > 0x1e) {
-    res = 0x1f;
-    fc = 0;
-  } else if (res < 0x01) {
-    // Restore the implicit leading bit and shift for a subnormal exponent.
-    fc = res < -9 ? 0 : (uint16_t)((fc | 0x400) >> (1 - res));
-    res = 0;
+  if (abs > 0x7f800000) {
+    // Set the quiet bit so that a NaN never becomes an infinity
+    return (uint16_t)(sign | 0x7e00 | ((abs >> 13) & 0x3ff));
+  } else if (abs >= 0x477ff000) {
+    // Infinity and values that round to it (>= 65520)
+    return (uint16_t)(sign | 0x7c00);
+  } else if (abs < 0x33000000) {
+    // Less than half of the smallest subnormal
+    return sign;
   }
 
-  return (uint16_t)((sn << 15) | (uint16_t)(res << 10) | fc);
+  // Drop the low bits of the significand, then round to nearest, ties to even
+  uint32_t significand = abs - 0x38000000;  // Rebiases the exponent (127 - 15)
+  uint32_t shift = 13;
+  if (abs < 0x38800000) {
+    // Restore the implicit leading bit and shift for a subnormal exponent.
+    significand = (abs & 0x7fffff) | 0x800000;
+    shift = 126 - (abs >> 23);
+  }
+
+  uint32_t result = significand >> shift;
+  const uint32_t remainder = significand & ((1U << shift) - 1);
+  const uint32_t halfway = 1U << (shift - 1);
+  if (remainder > halfway || (remainder == halfway && (result & 1))) {
+    result++;
+  }
+
+  return (uint16_t)(sign | result);
 }
 
 // half float to float conversion, adapted from Arrow Go

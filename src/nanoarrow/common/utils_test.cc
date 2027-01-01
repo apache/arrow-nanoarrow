@@ -18,6 +18,8 @@
 #include <cmath>
 #include <cstring>
 #include <string>
+#include <utility>
+#include <vector>
 
 #if defined(NANOARROW_BUILD_TESTS_WITH_ARROW)
 #include <arrow/config.h>
@@ -788,6 +790,45 @@ TEST(HalfFloatTest, FloatAndHalfFloatSubnormals) {
   for (float value : underflow) {
     EXPECT_EQ(ArrowFloatToHalfFloat(value), 0x0000);
     EXPECT_EQ(ArrowFloatToHalfFloat(-value), 0x8000);
+  }
+}
+
+TEST(HalfFloatTest, FloatToHalfFloatRoundsToNearestEven) {
+  const float ulp = std::ldexp(1.0f, -10);
+  const float min_subnormal = std::ldexp(1.0f, -24);
+  std::vector<std::pair<float, uint16_t>> cases = {
+      // Below, at, and above the midpoint between 1 and the next half float
+      {1 + 0.4f * ulp, 0x3c00},
+      {1 + 0.5f * ulp, 0x3c00},
+      {1 + 0.6f * ulp, 0x3c01},
+      // A tie with an odd lower neighbor rounds up
+      {1 + 1.5f * ulp, 0x3c02},
+      // Rounding up carries into the exponent
+      {2 - 0.5f * ulp, 0x4000},
+      // The largest finite value and the first one that rounds to infinity
+      {std::nextafter(65520.0f, 0.0f), 0x7bff},
+      {65520.0f, 0x7c00},
+      // Subnormals, and the largest one rounding up to the smallest normal
+      {0.5f * min_subnormal, 0x0000},
+      {0.6f * min_subnormal, 0x0001},
+      {1.5f * min_subnormal, 0x0002},
+      {1023.5f * min_subnormal, 0x0400},
+  };
+
+  for (const auto& item : cases) {
+    SCOPED_TRACE(item.first);
+    EXPECT_EQ(ArrowFloatToHalfFloat(item.first), item.second);
+    EXPECT_EQ(ArrowFloatToHalfFloat(-item.first), item.second | 0x8000);
+  }
+}
+
+TEST(HalfFloatTest, FloatToHalfFloatNaN) {
+  // NaNs with a payload only in the bits that a half float can't store
+  for (uint32_t bits : {0x7f800001U, 0x7f801fffU, 0xff800001U, 0x7fc00000U}) {
+    SCOPED_TRACE(bits);
+    float value;
+    memcpy(&value, &bits, sizeof(value));
+    EXPECT_TRUE(std::isnan(ArrowHalfFloatToFloat(ArrowFloatToHalfFloat(value))));
   }
 }
 
