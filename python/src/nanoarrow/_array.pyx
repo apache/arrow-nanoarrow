@@ -56,6 +56,8 @@ from nanoarrow_c cimport (
     ArrowArrayViewGetStringUnsafe,
     ArrowArrayViewSetArray,
     ArrowArrayViewSetArrayMinimal,
+    ArrowArrayViewUnionChildOffset,
+    ArrowArrayViewUnionTypeId,
     ArrowBitCountSet,
     ArrowBuffer,
     ArrowBufferMove,
@@ -276,6 +278,30 @@ cdef class CArrayView:
         dictionary._event = self._event
 
         return dictionary
+
+    def _iter_dense_union_runs(self, int64_t offset, int64_t length):
+        if offset < 0 or length < 0 or offset > self._ptr.length - length:
+            raise IndexError("Dense union slice out of bounds")
+
+        cdef int64_t start, type_id, child_offset, expected_offset
+        cdef int64_t end = offset + length
+
+        # Equal type IDs can still skip or repeat child values. Only batch
+        # consecutive offsets from the same child into one iterator.
+        while offset < end:
+            start = offset
+            type_id = ArrowArrayViewUnionTypeId(self._ptr, start)
+            child_offset = ArrowArrayViewUnionChildOffset(self._ptr, start)
+            offset += 1
+            while offset < end:
+                if ArrowArrayViewUnionTypeId(self._ptr, offset) != type_id:
+                    break
+                expected_offset = child_offset + (offset - start)
+                if ArrowArrayViewUnionChildOffset(self._ptr, offset) != expected_offset:
+                    break
+                offset += 1
+
+            yield type_id, child_offset, offset - start
 
     def _iter_bytes(self, int64_t offset, int64_t length) -> bytes | None:
         cdef ArrowBufferView item_view

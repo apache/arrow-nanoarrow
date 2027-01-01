@@ -381,41 +381,15 @@ class PyIterator(ArrayViewBaseIterator):
             i += type_id_run_length
 
     def _dense_union_iter(self, offset, length):
-        view = self._array_view
-        offset += view.offset
-
         type_codes = self.schema.type_codes
         child_index_by_type_id = {
             member_id: i for i, member_id in enumerate(type_codes)
         }
 
-        type_id = memoryview(view.buffer(0))[offset : (offset + length)]
-        offsets = memoryview(view.buffer(1))[offset : (offset + length)]
-
-        # Try as hard as we can to reduce the number of times we request a child
-        # iterator by iterating over runs of consecutive type_ids
-        i = 0
-        for item_type_id, item_type_id_iter in groupby(type_id):
-            type_id_run_length = len(list(item_type_id_iter))
-            child_offsets = offsets[i : (i + type_id_run_length)]
-            child_offset0 = child_offsets[0]
-
-            # This only works if there are no missing elements (i.e., for sequences
-            # of an identical type_id, the elements must be sequential and increasing).
-            # The spec specifies the sequential/increasing nature of these offsets but
-            # we check to be sure.
-            if (child_offsets[-1] - child_offset0) != (type_id_run_length - 1):
-                raise ValueError(
-                    f"Child offsets for type_id {item_type_id} are not sequential: "
-                    f"{list(child_offsets)} / {type_id_run_length}"
-                )
-
-            child_index = child_index_by_type_id[item_type_id]
-            yield from self._children[child_index]._iter_chunk(
-                child_offset0, type_id_run_length
-            )
-
-            i += type_id_run_length
+        runs = self._array_view._iter_dense_union_runs(offset, length)
+        for type_id, child_offset, run_length in runs:
+            child = self._children[child_index_by_type_id[type_id]]
+            yield from child._iter_chunk(child_offset, run_length)
 
     def _string_iter(self, offset, length):
         view = self._array_view

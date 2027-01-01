@@ -896,6 +896,33 @@ def test_iterator_union_slices(request, mode, type_codes, child_offset):
                 assert list(iter_tuples(sliced)) == expected
 
 
+@pytest.mark.parametrize(
+    "offsets,expected",
+    [
+        ([0, 2, 3, 5], [10, None, 13, 15]),
+        ([0, 0, 2, 3], [10, 10, None, 13]),
+    ],
+)
+def test_iterator_dense_union_noncontiguous_offsets(offsets, expected):
+    schema = na.dense_union([na.int32(), na.string()], type_codes=[5, 7])
+    array = na.c_array_from_buffers(
+        schema,
+        length=6,
+        null_count=0,
+        buffers=[
+            na.c_buffer([7, 5, 5, 5, 5, 7], na.int8()),
+            na.c_buffer([0, *offsets, 1], na.int32()),
+        ],
+        children=[
+            na.c_array([10, 11, None, 13, 14, 15], na.int32()),
+            na.c_array(["a", "b"], na.string()),
+        ],
+    )
+
+    assert list(iter_py(array)) == ["a", *expected, "b"]
+    assert list(iter_py(array[1:5])) == expected
+
+
 def test_iterator_dense_union():
     children = [
         na.c_array([True, None, False], na.bool_()),
