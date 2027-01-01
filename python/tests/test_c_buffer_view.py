@@ -206,3 +206,69 @@ def test_buffer_view_copy():
     msg = "Destination buffer must have itemsize == 1 or itemsize == 4"
     with pytest.raises(ValueError, match=msg):
         view.copy_into(out)
+
+
+def test_buffer_view_copy_into_multidimensional():
+    np = pytest.importorskip("numpy")
+    view = na.c_array([1, 2, 3, 4, 5, 6], na.int32()).view().buffer(1)
+
+    out = np.zeros((2, 3), dtype=np.int32)
+    assert view.copy_into(out) == 24
+    assert out.tolist() == [[1, 2, 3], [4, 5, 6]]
+
+    # With at most one dimension longer than one, both orders are the same
+    for shape in ((1, 6), (6, 1)):
+        out = np.zeros(shape, dtype=np.int32, order="F")
+        assert view.copy_into(out) == 24
+        assert out.ravel().tolist() == [1, 2, 3, 4, 5, 6]
+
+
+def test_buffer_view_copy_into_not_c_contiguous():
+    np = pytest.importorskip("numpy")
+    msg = "Destination buffer must be C-contiguous"
+
+    view = na.c_array([1, 2, 3, 4, 5, 6], na.int32()).view().buffer(1)
+    out = np.zeros((2, 3), dtype=np.int32, order="F")
+    with pytest.raises(ValueError, match=msg):
+        view.copy_into(out)
+    assert not out.any()
+
+    view = na.c_array([1, 1, 1, 0, 0, 0], na.bool_()).view().buffer(1)
+    out = np.zeros((2, 4), dtype=np.int8, order="F")
+    with pytest.raises(ValueError, match=msg):
+        view.unpack_bits_into(out)
+    assert not out.any()
+
+
+def test_buffer_view_copy_into_pyarrow_tensor():
+    np = pytest.importorskip("numpy")
+    pa = pytest.importorskip("pyarrow")
+    view = na.c_array([1, 2, 3], na.int32()).view().buffer(1)
+
+    # Unlike numpy, a pyarrow.Tensor exports its buffer even if it doesn't have the
+    # requested contiguity
+    out = np.zeros(6, dtype=np.int32)
+    with pytest.raises(ValueError, match="Destination buffer must be C-contiguous"):
+        view.copy_into(pa.Tensor.from_numpy(out[::2]))
+    assert not out.any()
+
+
+@pytest.mark.parametrize(
+    "kwargs, error",
+    [({}, ValueError), ({"offset": -1}, IndexError), ({"offset": "0"}, TypeError)],
+)
+def test_buffer_view_copy_into_releases_dest_on_error(kwargs, error):
+    from array import array
+
+    out = array("d", [0] * 8)
+
+    view = na.c_array([1, 2, 3, 4], na.int32()).view().buffer(1)
+    with pytest.raises(error):
+        view.copy_into(out, **kwargs)
+    # Raises BufferError if the destination still has exports
+    out.append(0)
+
+    view = na.c_array([1, 0, 0, 1], na.bool_()).view().buffer(1)
+    with pytest.raises(error):
+        view.unpack_bits_into(out, **kwargs)
+    out.append(0)

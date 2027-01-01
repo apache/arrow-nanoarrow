@@ -28,6 +28,7 @@ from cpython cimport (
     PyBuffer_Release,
     PyBuffer_ToContiguous,
     PyBuffer_FillInfo,
+    PyBuffer_IsContiguous,
     PyBUF_ANY_CONTIGUOUS,
     PyBUF_FORMAT,
     PyBUF_WRITABLE,
@@ -390,28 +391,27 @@ cdef class CBufferView:
         if length is None:
             length = self.n_elements
 
-        cdef Py_buffer buffer
-        PyObject_GetBuffer(dest, &buffer, PyBUF_WRITABLE | PyBUF_ANY_CONTIGUOUS)
-
         cdef int64_t c_offset = offset
         cdef int64_t c_length = length
         cdef int64_t c_item_size = self.itemsize
         cdef int64_t c_dest_offset = dest_offset
-        self._check_copy_into_bounds(&buffer, c_offset, c_length, dest_offset, c_item_size)
 
-        cdef uint8_t* dest_uint8 = <uint8_t*>buffer.buf
-        cdef int64_t dest_offset_bytes = c_dest_offset * c_item_size
-        cdef int64_t src_offset_bytes = c_offset * c_item_size
-        cdef int64_t bytes_to_copy = c_length * c_item_size
+        cdef Py_buffer buffer
+        PyObject_GetBuffer(dest, &buffer, PyBUF_WRITABLE | PyBUF_ANY_CONTIGUOUS)
+        try:
+            self._check_copy_into_bounds(
+                &buffer, c_offset, c_length, c_dest_offset, c_item_size
+            )
 
-        memcpy(
-            &(dest_uint8[dest_offset_bytes]),
-            &(self._ptr.data.as_uint8[src_offset_bytes]),
-            bytes_to_copy
-        )
+            memcpy(
+                &((<uint8_t*>buffer.buf)[c_dest_offset * c_item_size]),
+                &(self._ptr.data.as_uint8[c_offset * c_item_size]),
+                c_length * c_item_size
+            )
+        finally:
+            PyBuffer_Release(&buffer)
 
-        PyBuffer_Release(&buffer)
-        return bytes_to_copy
+        return c_length * c_item_size
 
     def unpack_bits_into(self, dest, offset=0, length=None, dest_offset=0):
         if not _types.equal(self._data_type, _types.BOOL):
@@ -422,16 +422,18 @@ cdef class CBufferView:
 
         cdef Py_buffer buffer
         PyObject_GetBuffer(dest, &buffer, PyBUF_WRITABLE | PyBUF_ANY_CONTIGUOUS)
-        self._check_copy_into_bounds(&buffer, offset, length, dest_offset, 1)
+        try:
+            self._check_copy_into_bounds(&buffer, offset, length, dest_offset, 1)
 
-        ArrowBitsUnpackInt8(
-            self._ptr.data.as_uint8,
-            offset,
-            length,
-            &(<int8_t*>buffer.buf)[dest_offset]
-        )
+            ArrowBitsUnpackInt8(
+                self._ptr.data.as_uint8,
+                offset,
+                length,
+                &(<int8_t*>buffer.buf)[dest_offset]
+            )
+        finally:
+            PyBuffer_Release(&buffer)
 
-        PyBuffer_Release(&buffer)
         return length
 
     def unpack_bits(self, offset=0, length=None):
@@ -457,8 +459,12 @@ cdef class CBufferView:
 
     cdef _check_copy_into_bounds(self, Py_buffer* dest, int64_t offset, int64_t length,
                                  int64_t dest_offset, int64_t dest_itemsize):
+        # Elements are written in memory order, which is only their logical order if the
+        # destination is C-contiguous (e.g., not for a Fortran-ordered array)
+        if not PyBuffer_IsContiguous(dest, b'C'):
+            raise ValueError("Destination buffer must be C-contiguous")
+
         if offset < 0 or length < 0 or (offset + length) > self.n_elements:
-            PyBuffer_Release(dest)
             raise IndexError(
                 f"offset {offset} and length {length} do not describe a valid slice "
                 f"of buffer with {self.n_elements} elements"
@@ -473,10 +479,8 @@ cdef class CBufferView:
         cdef int64_t dest_offset_bytes = dest_offset * dest_itemsize
         cdef int64_t bytes_to_copy = dest_itemsize * length
         if dest_offset < 0 or dest.len < (dest_offset_bytes + bytes_to_copy):
-            buffer_len = dest.len
-            PyBuffer_Release(dest)
             raise IndexError(
-                f"Can't unpack {length} elements into buffer of size {buffer_len} "
+                f"Can't unpack {length} elements into buffer of size {dest.len} "
                 f"with dest_offset = {dest_offset}"
             )
 
