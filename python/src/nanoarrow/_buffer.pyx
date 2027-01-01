@@ -1086,6 +1086,59 @@ cdef class CBufferBuilder:
         return f"{class_label}({self.size_bytes}/{self.capacity_bytes})"
 
 
+cdef class DateToStorageIterator:
+    """Date conversion iterator wrapper
+
+    This class wraps an iterable ``obj`` whose items are ``datetime.date``
+    objects, integers in storage units, or ``None``, and yields the storage
+    integer of each date (days since the epoch times ``scale``). Integers,
+    ``None``, and any other object are passed through unchanged so that
+    the consumer reports them. A ``datetime.datetime`` raises ``TypeError``.
+
+    It is implemented as an extension type (rather than a generator) so that
+    iterables of integers, the most common input, are passed through without
+    a Python-level function call per item.
+    """
+    cdef object _obj
+    cdef object _date_type
+    cdef object _datetime_type
+    cdef int64_t _epoch_ordinal
+    cdef int64_t _scale
+    cdef object _type_label
+
+    def __cinit__(self, obj, int64_t scale, type_label):
+        from datetime import date, datetime
+
+        self._obj = iter(obj)
+        self._date_type = date
+        self._datetime_type = datetime
+        self._epoch_ordinal = date(1970, 1, 1).toordinal()
+        self._scale = scale
+        self._type_label = type_label
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        item = next(self._obj)
+
+        # Fast path: values already in storage units, and nulls
+        if type(item) is int or item is None:
+            return item
+
+        # datetime.datetime is a subclass of datetime.date, so check it first
+        if isinstance(item, self._datetime_type):
+            raise TypeError(
+                f"Can't convert datetime.datetime to {self._type_label}; "
+                "use .date() to convert it to a datetime.date first"
+            )
+
+        if isinstance(item, self._date_type):
+            return (item.toordinal() - self._epoch_ordinal) * self._scale
+
+        return item
+
+
 cdef class NoneAwareWrapperIterator:
     """Nullable iterator wrapper
 

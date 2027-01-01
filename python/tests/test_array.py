@@ -426,6 +426,24 @@ def test_date_array_from_datetime_objects_errors(type_):
         na.Array([datetime(1970, 1, 1)], type_)
 
 
+@pytest.mark.parametrize("nullable", [True, False], ids=["nullable", "non-nullable"])
+@pytest.mark.parametrize("type_", [na.date32(), na.date64()], ids=["date32", "date64"])
+def test_date_array_from_iterator(type_, nullable):
+    class Days(int):
+        pass
+
+    one_day = 1 if type_.type == na.Type.DATE32 else 86_400_000
+    values: list[int | date | None] = [one_day, Days(2 * one_day), date(1970, 1, 4)]
+    expected: list[date | None] = [date(1970, 1, 2), date(1970, 1, 3), date(1970, 1, 4)]
+    if nullable:
+        values.append(None)
+        expected.append(None)
+
+    # A one-shot iterator, mixing ints, an int subclass, dates and nulls
+    array = na.Array(iter(values), na.Schema(type_, nullable=nullable))
+    assert array.to_pylist() == expected
+
+
 def test_duration_array():
     unix_epoch = date(1970, 1, 1)
     d1, d2 = date(1970, 1, 2), date(1970, 1, 3)

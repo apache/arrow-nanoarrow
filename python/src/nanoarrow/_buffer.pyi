@@ -237,6 +237,27 @@ class CBufferView:
     def __release_buffer__(self, *args, **kwargs):
         """Release the buffer object that exposes the underlying memory of the object."""
 
+class DateToStorageIterator:
+    """Date conversion iterator wrapper
+
+    This class wraps an iterable ``obj`` whose items are ``datetime.date``
+    objects, integers in storage units, or ``None``, and yields the storage
+    integer of each date (days since the epoch times ``scale``). Integers,
+    ``None``, and any other object are passed through unchanged so that
+    the consumer reports them. A ``datetime.datetime`` raises ``TypeError``.
+
+    It is implemented as an extension type (rather than a generator) so that
+    iterables of integers, the most common input, are passed through without
+    a Python-level function call per item.
+    """
+    @classmethod
+    def __init__(cls, *args, **kwargs) -> None:
+        """Create and return a new object.  See help(type) for accurate signature."""
+    def __iter__(self):
+        """Implement iter(self)."""
+    def __next__(self): ...
+    def __reduce__(self): ...
+
 class NoneAwareWrapperIterator:
     """Nullable iterator wrapper
 
