@@ -15,8 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 
-from collections.abc import Iterable
-from itertools import repeat
+from collections.abc import Callable, Iterable
+from itertools import chain, islice, repeat
 from typing import Any, Literal, Optional, Tuple
 
 from nanoarrow import _types
@@ -625,6 +625,88 @@ class ArrayFromIterableBuilder(ArrayBuilder):
             else:
                 yield item
 
+    def _convert_timestamps(self, obj: Iterable) -> Iterable:
+        from datetime import datetime, timezone
+
+        has_timezone = bool(self._schema_view.timezone)
+        epoch = datetime(1970, 1, 1, tzinfo=timezone.utc if has_timezone else None)
+
+        def convert(item):
+            if not isinstance(item, datetime):
+                return item
+
+            if (item.utcoffset() is not None) != has_timezone:
+                if has_timezone:
+                    msg = (
+                        f"Can't convert naive datetime {item!r} to timestamp with "
+                        f"timezone '{self._schema_view.timezone}'; set its tzinfo first"
+                    )
+                else:
+                    msg = (
+                        f"Can't convert timezone-aware datetime {item!r} to timestamp "
+                        "without a timezone; use .replace(tzinfo=None) to drop its "
+                        "tzinfo first"
+                    )
+                raise TypeError(msg)
+
+            return self._timedelta_to_storage(item - epoch, item)
+
+        return _convert_non_integers(obj, convert)
+
+    def _convert_durations(self, obj: Iterable) -> Iterable:
+        from datetime import timedelta
+
+        def convert(item):
+            if isinstance(item, timedelta):
+                return self._timedelta_to_storage(item, item)
+            else:
+                return item
+
+        return _convert_non_integers(obj, convert)
+
+    def _convert_times(self, obj: Iterable) -> Iterable:
+        from datetime import time, timedelta
+
+        def convert(item):
+            if not isinstance(item, time):
+                return item
+
+            if item.tzinfo is not None:
+                raise TypeError(
+                    f"Can't convert {item!r} to {self._schema_view.type}; "
+                    "use .replace(tzinfo=None) to drop its tzinfo first"
+                )
+
+            since_midnight = timedelta(
+                hours=item.hour,
+                minutes=item.minute,
+                seconds=item.second,
+                microseconds=item.microsecond,
+            )
+            return self._timedelta_to_storage(since_midnight, item)
+
+        return _convert_non_integers(obj, convert)
+
+    def _timedelta_to_storage(self, delta, item) -> int:
+        # Use integer arithmetic because .total_seconds() is a float and can't
+        # represent every microsecond.
+        ns = (delta.days * 86_400 + delta.seconds) * 1_000_000_000
+        ns += delta.microseconds * 1_000
+
+        # pandas.Timestamp and pandas.Timedelta are subclasses of the datetime
+        # classes that also have nanoseconds.
+        ns += getattr(delta, "nanoseconds", 0)
+
+        unit = self._schema_view.time_unit
+        value, remainder = divmod(ns, _NANOSECONDS_PER_UNIT[unit])
+        if remainder != 0:
+            raise ValueError(
+                f"Can't convert {item!r} to {self._schema_view.type} with unit "
+                f"'{unit}' without losing precision"
+            )
+
+        return value
+
     def _append_using_buffer_builder(self, obj: Iterable) -> None:
         builder = CBufferBuilder()
         builder.set_data_type(self._schema_view.type_id)
@@ -637,6 +719,35 @@ class ArrayFromIterableBuilder(ArrayBuilder):
         self._c_builder.set_null_count(0)
         self._c_builder.set_offset(0)
 
+
+def _convert_non_integers(obj: Iterable, convert: Callable[[Any], Any]) -> Iterable:
+    """Apply convert() to the items of an iterable, skipping runs of int and None
+
+    Checking the types of many items at once avoids a Python function call for
+    every item when building from integers, which is the most common input.
+    """
+    passthrough = {int, type(None)}
+
+    if isinstance(obj, (list, tuple)) and passthrough.issuperset(map(type, obj)):
+        return obj
+
+    def chunks():
+        it = iter(obj)
+        while chunk := list(islice(it, 1024)):
+            if passthrough.issuperset(map(type, chunk)):
+                yield chunk
+            else:
+                yield map(convert, chunk)
+
+    return chain.from_iterable(chunks())
+
+
+_NANOSECONDS_PER_UNIT = {
+    "s": 1_000_000_000,
+    "ms": 1_000_000,
+    "us": 1_000,
+    "ns": 1,
+}
 
 _ARRAY_BUILDER_FROM_ITERABLE_METHOD = {
     _types.BOOL: "_append_using_buffer_builder",
@@ -666,11 +777,17 @@ _ARRAY_BUILDER_FROM_ITERABLE_METHOD = {
     _types.DATE32: "_append_using_array",
     _types.DATE64: "_append_using_array",
     _types.DURATION: "_append_using_array",
+    _types.TIME32: "_append_using_array",
+    _types.TIME64: "_append_using_array",
 }
 
 _ARRAY_BUILDER_FROM_ITERABLE_CONVERTER = {
     _types.DATE32: "_convert_dates",
     _types.DATE64: "_convert_dates",
+    _types.TIMESTAMP: "_convert_timestamps",
+    _types.DURATION: "_convert_durations",
+    _types.TIME32: "_convert_times",
+    _types.TIME64: "_convert_times",
 }
 
 _ARRAY_BUILDER_FROM_NULLABLE_ITERABLE_METHOD = {
