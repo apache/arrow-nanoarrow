@@ -2706,6 +2706,32 @@ static void ArrowArrayViewCompareBuffer(const struct ArrowArrayView* actual,
   }
 }
 
+// Compares variadic buffer i of two binary view or string view arrays
+static void ArrowArrayViewCompareVariadicBuffer(
+    const struct ArrowArrayView* actual, const struct ArrowArrayView* expected, int32_t i,
+    struct ArrowComparisonInternalState* state) {
+  // Without sizes there is no way to know if the content is identical
+  SET_NOT_EQUAL_AND_RETURN_IF(actual->variadic_buffer_sizes == NULL, state);
+  SET_NOT_EQUAL_AND_RETURN_IF(expected->variadic_buffer_sizes == NULL, state);
+
+  // The sizes are not guaranteed to be aligned
+  const size_t size_offset = i * sizeof(int64_t);
+  int64_t actual_size_bytes;
+  int64_t expected_size_bytes;
+  memcpy(&actual_size_bytes, (const uint8_t*)actual->variadic_buffer_sizes + size_offset,
+         sizeof(int64_t));
+  memcpy(&expected_size_bytes,
+         (const uint8_t*)expected->variadic_buffer_sizes + size_offset, sizeof(int64_t));
+  SET_NOT_EQUAL_AND_RETURN_IF(actual_size_bytes != expected_size_bytes, state);
+
+  if (actual_size_bytes > 0) {
+    size_t buffer_size = _ArrowInt64ToSizeT(actual_size_bytes);
+    SET_NOT_EQUAL_AND_RETURN_IF(memcmp(actual->variadic_buffers[i],
+                                       expected->variadic_buffers[i], buffer_size) != 0,
+                                state);
+  }
+}
+
 static void ArrowArrayViewCompareIdentical(const struct ArrowArrayView* actual,
                                            const struct ArrowArrayView* expected,
                                            struct ArrowComparisonInternalState* state) {
@@ -2724,6 +2750,17 @@ static void ArrowArrayViewCompareIdentical(const struct ArrowArrayView* actual,
     ArrowArrayViewCompareBuffer(actual, expected, i, state);
     if (!state->is_equal) {
       ArrowComparePrependPath(state->reason, ".buffers[%d]", i);
+      return;
+    }
+  }
+
+  // Zero except for binary view and string view arrays
+  SET_NOT_EQUAL_AND_RETURN_IF(actual->n_variadic_buffers != expected->n_variadic_buffers,
+                              state);
+  for (int32_t i = 0; i < actual->n_variadic_buffers; i++) {
+    ArrowArrayViewCompareVariadicBuffer(actual, expected, i, state);
+    if (!state->is_equal) {
+      ArrowComparePrependPath(state->reason, ".variadic_buffers[%d]", (int)i);
       return;
     }
   }

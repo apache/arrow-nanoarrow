@@ -2780,6 +2780,167 @@ TEST(ArrayTest, ArrayViewCompareTestIdentical) {
   ArrowArrayViewReset(&expected);
 }
 
+// Compare two array views, returning the reason they are not identical or "" if they are
+static std::string CompareIdenticalReason(const struct ArrowArrayView* actual,
+                                          const struct ArrowArrayView* expected) {
+  struct ArrowError error;
+  ArrowErrorInit(&error);
+  int is_equal = -1;
+  EXPECT_EQ(ArrowArrayViewCompare(actual, expected, NANOARROW_COMPARE_IDENTICAL,
+                                  &is_equal, &error),
+            NANOARROW_OK);
+  EXPECT_EQ(is_equal, std::string(error.message).empty() ? 1 : 0);
+  return error.message;
+}
+
+// Build a string view or binary view array with one variadic buffer per item of values
+static void MakeViewArray(enum ArrowType type, const std::vector<std::string>& values,
+                          struct ArrowArray* array) {
+  ASSERT_EQ(ArrowArrayInitFromType(array, type), NANOARROW_OK);
+  ASSERT_EQ(ArrowArrayStartAppending(array), NANOARROW_OK);
+  for (size_t i = 0; i < values.size(); i++) {
+    const std::string& value = values[i];
+    ASSERT_EQ(ArrowArrayAddVariadicBuffers(array, 1), NANOARROW_OK);
+    ASSERT_EQ(ArrowBufferAppend(ArrowArrayBuffer(array, 2 + static_cast<int64_t>(i)),
+                                value.data(), static_cast<int64_t>(value.size())),
+              NANOARROW_OK);
+
+    union ArrowBinaryView item;
+    item.ref.size = static_cast<int32_t>(value.size());
+    memcpy(item.ref.prefix, value.data(), sizeof(item.ref.prefix));
+    item.ref.buffer_index = static_cast<int32_t>(i);
+    item.ref.offset = 0;
+    ASSERT_EQ(ArrowBufferAppend(ArrowArrayBuffer(array, 1), &item, sizeof(item)),
+              NANOARROW_OK);
+    array->length++;
+  }
+  ASSERT_EQ(ArrowArrayFinishBuildingDefault(array, nullptr), NANOARROW_OK);
+}
+
+TEST(ArrayTest, ArrayViewCompareTestVariadicBuffers) {
+  const std::string content_reason =
+      "memcmp(actual->variadic_buffers[i], expected->variadic_buffers[i], "
+      "buffer_size) != 0";
+
+  for (enum ArrowType type : {NANOARROW_TYPE_STRING_VIEW, NANOARROW_TYPE_BINARY_VIEW}) {
+    SCOPED_TRACE(ArrowTypeString(type));
+
+    // The views of these arrays are identical: only the variadic buffers differ
+    nanoarrow::UniqueArray array, same, different;
+    MakeViewArray(type, {"a first long value", "user: alice, role: admin"}, array.get());
+    MakeViewArray(type, {"a first long value", "user: alice, role: admin"}, same.get());
+    MakeViewArray(type, {"a first long value", "user: mallory, role: dev"},
+                  different.get());
+
+    nanoarrow::UniqueArrayView actual, expected;
+    ArrowArrayViewInitFromType(actual.get(), type);
+    ArrowArrayViewInitFromType(expected.get(), type);
+
+    // Views without an array
+    EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()), "");
+
+    ASSERT_EQ(ArrowArrayViewSetArray(actual.get(), array.get(), nullptr), NANOARROW_OK);
+    ASSERT_EQ(ArrowArrayViewSetArray(expected.get(), same.get(), nullptr), NANOARROW_OK);
+    EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()), "");
+
+    ASSERT_EQ(ArrowArrayViewSetArray(expected.get(), different.get(), nullptr),
+              NANOARROW_OK);
+    EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()),
+              "root.variadic_buffers[1]: " + content_reason);
+
+    // Values are not considered, only buffers: a slice that does not include the
+    // difference is still not identical
+    actual->length = expected->length = 1;
+    actual->buffer_views[1].size_bytes = expected->buffer_views[1].size_bytes = 16;
+    EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()),
+              "root.variadic_buffers[1]: " + content_reason);
+  }
+}
+
+TEST(ArrayTest, ArrayViewCompareTestVariadicBufferSizes) {
+  nanoarrow::UniqueArrayView actual, expected;
+  ArrowArrayViewInitFromType(actual.get(), NANOARROW_TYPE_STRING_VIEW);
+  ArrowArrayViewInitFromType(expected.get(), NANOARROW_TYPE_STRING_VIEW);
+
+  const void* actual_buffers[] = {"abcde", nullptr};
+  const void* expected_buffers[] = {"abcdefg", "ignored because the size is zero"};
+  int64_t actual_sizes[] = {5, 0};
+  int64_t expected_sizes[] = {7, 0};
+  actual->variadic_buffers = actual_buffers;
+  expected->variadic_buffers = expected_buffers;
+
+  // Check a different number of buffers
+  actual->n_variadic_buffers = 1;
+  expected->n_variadic_buffers = 2;
+  EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()),
+            "root: actual->n_variadic_buffers != expected->n_variadic_buffers");
+
+  // Check missing sizes
+  actual->n_variadic_buffers = 2;
+  EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()),
+            "root.variadic_buffers[0]: actual->variadic_buffer_sizes == NULL");
+  actual->variadic_buffer_sizes = actual_sizes;
+  EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()),
+            "root.variadic_buffers[0]: expected->variadic_buffer_sizes == NULL");
+
+  // Check a different size
+  expected->variadic_buffer_sizes = expected_sizes;
+  EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()),
+            "root.variadic_buffers[0]: actual_size_bytes != expected_size_bytes");
+
+  // The pointer of an empty buffer is not considered (and may be NULL)
+  expected_sizes[0] = 5;
+  EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()), "");
+
+  // The sizes may be unaligned
+  uint8_t unaligned_sizes[1 + sizeof(expected_sizes)];
+  memcpy(unaligned_sizes + 1, expected_sizes, sizeof(expected_sizes));
+  expected->variadic_buffer_sizes = reinterpret_cast<int64_t*>(unaligned_sizes + 1);
+  EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()), "");
+}
+
+TEST(ArrayTest, ArrayViewCompareTestVariadicBuffersNested) {
+  nanoarrow::UniqueArray array, different;
+  MakeViewArray(NANOARROW_TYPE_STRING_VIEW, {"user: alice, role: admin"}, array.get());
+  MakeViewArray(NANOARROW_TYPE_STRING_VIEW, {"user: mallory, role: dev"},
+                different.get());
+
+  for (enum ArrowType type : {NANOARROW_TYPE_STRUCT, NANOARROW_TYPE_LIST}) {
+    SCOPED_TRACE(ArrowTypeString(type));
+    nanoarrow::UniqueArrayView actual, expected;
+    for (struct ArrowArrayView* view : {actual.get(), expected.get()}) {
+      ArrowArrayViewInitFromType(view, type);
+      ASSERT_EQ(ArrowArrayViewAllocateChildren(view, 1), NANOARROW_OK);
+      ArrowArrayViewInitFromType(view->children[0], NANOARROW_TYPE_STRING_VIEW);
+      ASSERT_EQ(ArrowArrayViewSetArray(view->children[0], array.get(), nullptr),
+                NANOARROW_OK);
+    }
+    EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()), "");
+
+    ASSERT_EQ(ArrowArrayViewSetArray(expected->children[0], different.get(), nullptr),
+              NANOARROW_OK);
+    EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()),
+              "root.children[0].variadic_buffers[0]: memcmp(actual->variadic_buffers[i], "
+              "expected->variadic_buffers[i], buffer_size) != 0");
+  }
+
+  nanoarrow::UniqueArrayView actual, expected;
+  for (struct ArrowArrayView* view : {actual.get(), expected.get()}) {
+    ArrowArrayViewInitFromType(view, NANOARROW_TYPE_INT32);
+    ASSERT_EQ(ArrowArrayViewAllocateDictionary(view), NANOARROW_OK);
+    ArrowArrayViewInitFromType(view->dictionary, NANOARROW_TYPE_STRING_VIEW);
+    ASSERT_EQ(ArrowArrayViewSetArray(view->dictionary, array.get(), nullptr),
+              NANOARROW_OK);
+  }
+  EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()), "");
+
+  ASSERT_EQ(ArrowArrayViewSetArray(expected->dictionary, different.get(), nullptr),
+            NANOARROW_OK);
+  EXPECT_EQ(CompareIdenticalReason(actual.get(), expected.get()),
+            "root.dictionary.variadic_buffers[0]: memcmp(actual->variadic_buffers[i], "
+            "expected->variadic_buffers[i], buffer_size) != 0");
+}
+
 TEST(ArrayTest, ArrayViewTestComputeNullCount) {
   struct ArrowError error;
 
