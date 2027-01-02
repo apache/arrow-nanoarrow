@@ -514,8 +514,7 @@ class ArrayFromIterableBuilder(ArrayBuilder):
         self._append_impl = getattr(self, method_name)
 
         # Some types accept Python objects (e.g., datetime.date) that must be
-        # converted to their storage integer before being appended. Integers
-        # and None are passed through unchanged.
+        # converted to their storage value before being appended.
         converter_name = _ARRAY_BUILDER_FROM_ITERABLE_CONVERTER.get(type_id)
         if converter_name is not None:
             convert = getattr(self, converter_name)
@@ -607,6 +606,57 @@ class ArrayFromIterableBuilder(ArrayBuilder):
         self._c_builder.set_null_count(0)
         self._c_builder.set_offset(0)
 
+    def _convert_decimals(self, obj: Iterable) -> Iterable:
+        from decimal import Context, Decimal, Inexact, InvalidOperation
+        from operator import index
+        from sys import byteorder
+
+        view = self._schema_view
+        type_label = f"{view.type}({view.decimal_precision}, {view.decimal_scale})"
+        nullable = view.nullable
+
+        # quantize() with these traps raises for items that would need rounding
+        # or more digits than the precision. An explicit context keeps this
+        # independent from the global one.
+        context = Context(
+            prec=view.decimal_precision, traps=[Inexact, InvalidOperation]
+        )
+        exponent = Decimal((0, (1,), -view.decimal_scale))
+        scaleb = Decimal(view.decimal_scale)
+
+        # Like in the iterator, the storage of decimal32 and decimal64 is an
+        # int and the storage of wider decimals is bytes.
+        n_bytes = view.decimal_bitwidth // 8
+        to_bytes = n_bytes > 8
+
+        for item in obj:
+            if item is None and nullable:
+                yield None
+                continue
+
+            if not isinstance(item, Decimal):
+                try:
+                    item = Decimal(index(item))
+                except TypeError as e:
+                    raise TypeError(
+                        f"Can't convert {type(item).__name__} to {type_label}; "
+                        "use a decimal.Decimal or an int"
+                    ) from e
+
+            try:
+                int_value = int(
+                    item.quantize(exponent, None, context).scaleb(scaleb, context)
+                )
+            except (InvalidOperation, Inexact, ValueError) as e:
+                raise ValueError(
+                    f"Can't represent {item} exactly as {type_label}"
+                ) from e
+
+            if to_bytes:
+                yield int_value.to_bytes(n_bytes, byteorder, signed=True)
+            else:
+                yield int_value
+
     def _convert_dates(self, obj: Iterable) -> Iterable:
         from datetime import date, datetime
 
@@ -644,6 +694,10 @@ _ARRAY_BUILDER_FROM_ITERABLE_METHOD = {
     _types.INTERVAL_MONTH_DAY_NANO: "_append_using_buffer_builder",
     _types.INTERVAL_DAY_TIME: "_append_using_buffer_builder",
     _types.INTERVAL_MONTHS: "_append_using_buffer_builder",
+    _types.DECIMAL32: "_append_using_array",
+    _types.DECIMAL64: "_append_using_array",
+    _types.DECIMAL128: "_append_using_buffer_builder",
+    _types.DECIMAL256: "_append_using_buffer_builder",
     _types.BINARY: "_append_bytes",
     _types.LARGE_BINARY: "_append_bytes",
     _types.FIXED_SIZE_BINARY: "_append_bytes",
@@ -669,6 +723,10 @@ _ARRAY_BUILDER_FROM_ITERABLE_METHOD = {
 }
 
 _ARRAY_BUILDER_FROM_ITERABLE_CONVERTER = {
+    _types.DECIMAL32: "_convert_decimals",
+    _types.DECIMAL64: "_convert_decimals",
+    _types.DECIMAL128: "_convert_decimals",
+    _types.DECIMAL256: "_convert_decimals",
     _types.DATE32: "_convert_dates",
     _types.DATE64: "_convert_dates",
 }

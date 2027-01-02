@@ -1126,6 +1126,10 @@ cdef class NoneAwareWrapperIterator:
             return False
         elif _types.one_of(type_id, (_types.BINARY, _types.FIXED_SIZE_BINARY)):
             return b"\x00" * item_size_bytes
+        elif _types.equal(type_id, _types.DECIMAL128):
+            return b"\x00" * 16
+        elif _types.equal(type_id, _types.DECIMAL256):
+            return b"\x00" * 32
         elif _types.one_of(type_id, (_types.HALF_FLOAT, _types.FLOAT, _types.DOUBLE)):
             return 0.0
         else:
