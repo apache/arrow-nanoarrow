@@ -16,7 +16,10 @@
 # under the License.
 
 import array
+import decimal
+import sys
 from datetime import date, datetime, timezone
+from decimal import Decimal
 
 import pytest
 
@@ -495,6 +498,95 @@ def test_c_array_from_iterable_month_day_nano_interval_with_nulls():
     view = c_array.view()
     assert list(view.buffer(0).elements()) == [True, False, True] + [False] * 5
     assert list(view.buffer(1)) == [(1, 2, 3), (0, 0, 0), (4, 5, 6)]
+
+
+@pytest.mark.parametrize("nullable", [True, False], ids=["nullable", "non-nullable"])
+@pytest.mark.parametrize(
+    "bitwidth, precision, scale",
+    [
+        (32, 9, 2),
+        (64, 18, 18),
+        (128, 38, 0),
+        (256, 76, 38),
+        (32, 5, -3),
+        (128, 5, 8),
+    ],
+)
+def test_c_array_from_iterable_decimal(bitwidth, precision, scale, nullable):
+    type_ = getattr(na, f"decimal{bitwidth}")(precision, scale, nullable=nullable)
+    largest = 10**precision - 1
+    storage = [0, 1, -1, largest, -largest]
+    values = [
+        Decimal((int(i < 0), tuple(int(digit) for digit in str(abs(i))), -scale))
+        for i in storage
+    ]
+    if nullable:
+        storage.insert(1, 0)
+        values.insert(1, None)
+
+    # The result must not depend on the global context
+    with decimal.localcontext(decimal.Context(prec=1, traps=[decimal.Rounded])):
+        c_array = na.c_array(iter(values), type_)
+
+    assert c_array.null_count == int(nullable)
+    assert bytes(c_array.view().buffer(1)) == b"".join(
+        i.to_bytes(bitwidth // 8, sys.byteorder, signed=True) for i in storage
+    )
+
+    # Compare as strings because Decimal("1") == Decimal("1.00")
+    roundtrip = na.Array(c_array).to_pylist()
+    assert [str(item) for item in roundtrip] == [str(item) for item in values]
+
+
+_DECIMAL_TYPES = [
+    na.decimal32(5, 2),
+    na.decimal64(5, 2),
+    na.decimal128(5, 2),
+    na.decimal256(5, 2),
+]
+_DECIMAL_IDS = ["decimal32", "decimal64", "decimal128", "decimal256"]
+
+
+@pytest.mark.parametrize("type_", _DECIMAL_TYPES, ids=_DECIMAL_IDS)
+def test_c_array_from_iterable_decimal_rescale(type_):
+    # Integers are values (like in pyarrow), not storage units
+    values = [5, -12, Decimal("1.200"), Decimal("1E+2"), Decimal("-0"), None]
+    array = na.Array(values, type_)
+    expected = ["5.00", "-12.00", "1.20", "100.00", "0.00", "None"]
+    assert [str(item) for item in array.to_pylist()] == expected
+
+
+@pytest.mark.parametrize("type_", _DECIMAL_TYPES, ids=_DECIMAL_IDS)
+@pytest.mark.parametrize(
+    "item",
+    [
+        Decimal("1.005"),
+        Decimal("999.999"),
+        Decimal("1000"),
+        -1000,
+        Decimal("1E+999999999"),
+        Decimal("1E-999999999"),
+        Decimal("NaN"),
+        Decimal("sNaN"),
+        Decimal("-Infinity"),
+    ],
+    ids=str,
+)
+def test_c_array_from_iterable_decimal_inexact(type_, item):
+    with pytest.raises(ValueError, match=r"Can't represent .* exactly as decimal"):
+        na.c_array([item], type_)
+
+
+@pytest.mark.parametrize("type_", _DECIMAL_TYPES, ids=_DECIMAL_IDS)
+@pytest.mark.parametrize("item", [1.5, "1.5", b"1.5"])
+def test_c_array_from_iterable_decimal_unsupported(type_, item):
+    with pytest.raises(ValueError, match="use a decimal.Decimal or an int"):
+        na.c_array([item], type_)
+
+
+def test_c_array_from_iterable_decimal_non_nullable():
+    with pytest.raises(ValueError, match="Can't convert NoneType to decimal128"):
+        na.c_array([None], na.decimal128(5, 2, nullable=False))
 
 
 def test_c_array_from_iterable_error():
