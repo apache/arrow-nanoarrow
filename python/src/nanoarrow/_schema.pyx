@@ -552,11 +552,11 @@ cdef class CSchemaView:
     def storage_buffer_format(self) -> Union[str, None]:
         if self.buffer_format is not None:
             return self.buffer_format
-        elif _types.equal(self._schema_view.type, _types.DATE32):
+        elif _types.one_of(self._schema_view.type, (_types.DATE32, _types.TIME32)):
             return 'i'
         elif _types.one_of(
             self._schema_view.type,
-            (_types.TIMESTAMP, _types.DATE64, _types.DURATION)
+            (_types.TIMESTAMP, _types.DATE64, _types.DURATION, _types.TIME64)
         ):
             return 'q'
         elif self.extension_name or _types.is_decimal(self._schema_view.type):

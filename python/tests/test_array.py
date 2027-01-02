@@ -14,7 +14,9 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
-from datetime import date, datetime, timedelta, timezone
+import array
+import os
+from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
 
@@ -424,6 +426,164 @@ def test_date_array_from_date_objects(type_):
 def test_date_array_from_datetime_objects_errors(type_):
     with pytest.raises(TypeError, match="use .date()"):
         na.Array([datetime(1970, 1, 1)], type_)
+
+
+@pytest.mark.parametrize("tz", ["", "UTC", "+05:30"])
+@pytest.mark.parametrize(
+    "unit, values",
+    [
+        ("s", [datetime(1, 1, 1), datetime(9999, 12, 31, 23, 59, 59)]),
+        ("ms", [datetime(1, 1, 1), datetime(9999, 12, 31, 23, 59, 59, 999000)]),
+        ("us", [datetime.min, datetime.max]),
+        ("ns", [datetime(1678, 1, 1, 0, 0, 0, 1), datetime(2262, 1, 1, 0, 0, 0, 1)]),
+    ],
+)
+def test_timestamp_array_from_datetime_objects(unit, values, tz):
+    values = [*values, datetime(1970, 1, 1), None, datetime(1969, 12, 31, 23, 59, 59)]
+    if tz == "+05:30":
+        # Keep the offset from moving the ends out of the range of datetime
+        values = values[2:]
+    if tz:
+        values = [v and v.replace(tzinfo=timezone.utc) for v in values]
+
+    array = na.Array(values, na.timestamp(unit, tz))
+    assert array.to_pylist() == values
+    assert na.Array(array.to_pylist(), array.schema).to_pylist() == values
+
+    per_second = {"s": 1, "ms": 10**3, "us": 10**6, "ns": 10**9}[unit]
+    c_array = na.c_array(values[-3:], na.timestamp(unit, tz))
+    assert list(c_array.view().buffer(1)) == [0, 0, -per_second]
+
+
+def test_timestamp_array_from_datetime_objects_other_timezone():
+    pytest.importorskip("zoneinfo")
+    if os.name == "nt":
+        pytest.importorskip("tzdata")
+
+    from zoneinfo import ZoneInfo
+
+    # 01:30 happens twice on this day: at 04:30 UTC and again at 05:30 UTC
+    halifax = ZoneInfo("America/Halifax")
+    values = [datetime(2026, 11, 1, 1, 30, tzinfo=halifax, fold=i) for i in (0, 1)]
+    expected = [datetime(2026, 11, 1, i, 30, tzinfo=timezone.utc) for i in (4, 5)]
+    assert na.Array(values, na.timestamp("s", "UTC")).to_pylist() == expected
+
+    roundtrip = na.Array(values, na.timestamp("s", "America/Halifax"))
+    assert [item.fold for item in roundtrip.to_pylist()] == [0, 1]
+    roundtrip = na.Array(roundtrip.to_pylist(), na.timestamp("s", "UTC"))
+    assert roundtrip.to_pylist() == expected
+
+
+def test_timestamp_array_from_datetime_objects_errors():
+    naive = datetime(1970, 1, 1)
+    aware = naive.replace(tzinfo=timezone.utc)
+
+    with pytest.raises(TypeError, match="Can't convert naive datetime"):
+        na.Array([naive], na.timestamp("us", "UTC"))
+    with pytest.raises(TypeError, match="Can't convert timezone-aware datetime"):
+        na.Array([aware], na.timestamp("us"))
+    with pytest.raises(TypeError, match="'datetime.date' object cannot be interpreted"):
+        na.Array([date(1970, 1, 1)], na.timestamp("us"))
+    with pytest.raises(TypeError, match="int too big to convert"):
+        na.Array([datetime(3000, 1, 1)], na.timestamp("ns"))
+
+
+@pytest.mark.parametrize(
+    "unit, values",
+    [
+        ("s", [timedelta(seconds=-1), timedelta.min]),
+        ("ms", [timedelta(milliseconds=-1), timedelta.min]),
+        ("us", [timedelta(microseconds=-1), timedelta(days=100_000_000)]),
+        ("ns", [timedelta(microseconds=-1), timedelta(days=100_000)]),
+    ],
+)
+def test_duration_array_from_timedelta_objects(unit, values):
+    values = [timedelta(0), None, timedelta(days=1, seconds=2), *values]
+    array = na.Array(values, na.duration(unit))
+    assert array.to_pylist() == values
+
+
+@pytest.mark.parametrize(
+    "type_, values",
+    [
+        (na.time32("s"), [time(23, 59, 59)]),
+        (na.time32("ms"), [time(23, 59, 59, 999000)]),
+        (na.time64("us"), [time.max]),
+        (na.time64("ns"), [time.max]),
+    ],
+    ids=["s", "ms", "us", "ns"],
+)
+def test_time_array_from_time_objects(type_, values):
+    values = [time(0), None, time(1, 2, 3), *values]
+    array = na.Array(values, type_)
+    assert array.to_pylist() == values
+
+
+def test_time_array_from_time_objects_errors():
+    with pytest.raises(TypeError, match="to drop its tzinfo first"):
+        na.Array([time(1, tzinfo=timezone.utc)], na.time64("us"))
+
+
+@pytest.mark.parametrize(
+    "type_, item",
+    [
+        (na.timestamp("s"), datetime(1970, 1, 1, microsecond=1)),
+        (na.timestamp("ms"), datetime(1969, 12, 31, microsecond=1)),
+        (na.duration("s"), timedelta(milliseconds=-1)),
+        (na.duration("ms"), timedelta(microseconds=1)),
+        (na.time32("s"), time(microsecond=1)),
+        (na.time32("ms"), time(microsecond=1)),
+    ],
+)
+def test_array_from_datetime_objects_inexact(type_, item):
+    with pytest.raises(TypeError, match="without losing precision"):
+        na.Array([item], type_)
+
+
+def test_array_from_datetime_objects_nanoseconds():
+    # Like pandas.Timedelta, whose nanoseconds must not be dropped silently
+    class NanosecondTimedelta(timedelta):
+        nanoseconds = 2
+
+    item = NanosecondTimedelta(microseconds=1)
+    c_array = na.c_array([item], na.duration("ns"))
+    assert list(c_array.view().buffer(1)) == [1002]
+
+    with pytest.raises(TypeError, match="without losing precision"):
+        na.Array([item], na.duration("us"))
+
+
+@pytest.mark.parametrize("nullable", [True, False], ids=["nullable", "non-nullable"])
+@pytest.mark.parametrize(
+    "type_, item",
+    [
+        (na.timestamp("s"), datetime(1970, 1, 1, 0, 0, 5)),
+        (na.duration("s"), timedelta(seconds=5)),
+        (na.time32("s"), time(0, 0, 5)),
+    ],
+    ids=["timestamp", "duration", "time32"],
+)
+def test_array_from_datetime_objects_mixed_with_integers(type_, item, nullable):
+    schema = na.Schema(type_, nullable=nullable)
+    integers = list(range(3000))
+    expected = na.Array(integers, schema).to_pylist()
+    assert expected[5] == item
+
+    # Put the object after a long run of integers, and use a one-shot iterator
+    values = [*integers, item, 1]
+    expected += [item, expected[1]]
+    if nullable:
+        values[2500] = expected[2500] = None
+
+    assert na.Array(values, schema).to_pylist() == expected
+    assert na.Array(iter(values), schema).to_pylist() == expected
+
+
+def test_time_array_from_pybuffer():
+    values = [time(0), time(0, 0, 1)]
+    assert na.Array(array.array("i", [0, 1]), na.time32("s")).to_pylist() == values
+    data = array.array("q", [0, 1_000_000])
+    assert na.Array(data, na.time64("us")).to_pylist() == values
 
 
 def test_duration_array():
